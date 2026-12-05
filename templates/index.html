@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RL TestCase Studio | Yazılım Sınama Proje I</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-badge">RL</div>
+                <div>
+                    <h1>RL TestCase Studio</h1>
+                    <p>Yazılım Sınama Proje I</p>
+                </div>
+            </div>
+
+            <nav class="story-nav">
+                <div class="nav-section-title">Kullanıcı Hikayeleri</div>
+                <button class="nav-item active" data-tab="story1">
+                    <span class="badge-num">US-1</span>
+                    <span>HumanEval &amp; Graph</span>
+                </button>
+                <button class="nav-item disabled" data-tab="story2" title="Sonraki adımda eklenecek">
+                    <span class="badge-num">US-2</span>
+                    <span>Kod Metrikleri (10+)</span>
+                </button>
+                <button class="nav-item disabled" data-tab="story3" title="Sonraki adımda eklenecek">
+                    <span class="badge-num">US-3/4</span>
+                    <span>RL Cover Rate &amp; Testler</span>
+                </button>
+                <button class="nav-item disabled" data-tab="story5" title="Sonraki adımda eklenecek">
+                    <span class="badge-num">US-5</span>
+                    <span>Mutation &amp; Süre</span>
+                </button>
+                <button class="nav-item disabled" data-tab="story6" title="Sonraki adımda eklenecek">
+                    <span class="badge-num">US-6</span>
+                    <span>Toplu Test &amp; Rapor</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="arch-tag">N-Katmanlı Mimari • Singleton • FastAPI</div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <h2 id="topbarTitle">User Story 1: HumanEval Kodunun Graph Olarak Gösterimi</h2>
+                    <p id="topbarSubtitle" class="subtitle">HumanEval veri setinden bir problem seçin veya kendi Python kodunuzu girerek CFG / AST grafiğini inceleyin.</p>
+                </div>
+                <div class="topbar-actions">
+                    <label class="btn btn-secondary upload-btn">
+                        JSONL Yükle
+                        <input type="file" id="jsonlUpload" accept=".jsonl,.json" hidden />
+                    </label>
+                </div>
+            </header>
+
+            <section id="story1-panel" class="workspace-grid">
+                <!-- Sol Kolon: Veri Seti ve Kod Editörü -->
+                <div class="card code-panel">
+                    <div class="card-header">
+                        <h3>1. HumanEval Problemi &amp; Kaynak Kod</h3>
+                        <span id="entryPointBadge" class="pill">-</span>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="problemSelect">HumanEval Veri Seti</label>
+                        <select id="problemSelect"></select>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="codeEditor">Python Kaynak Kodu</label>
+                        <textarea id="codeEditor" spellcheck="false" rows="16" placeholder="Python kodunu buraya girin..."></textarea>
+                    </div>
+
+                    <div class="controls-row">
+                        <div class="control-group">
+                            <label for="graphTypeSelect">Graph Türü</label>
+                            <select id="graphTypeSelect">
+                                <option value="cfg" selected>CFG (Kontrol Akış Grafiği)</option>
+                                <option value="ast">AST (Soyut Sözdizimi Ağacı)</option>
+                            </select>
+                        </div>
+                        <div class="control-group">
+                            <label for="layoutSelect">Yerleşim</label>
+                            <select id="layoutSelect">
+                                <option value="breadthfirst" selected>Hiyerarşik (Ağaç)</option>
+                                <option value="cose">Kuvvet Tabanlı (COSE)</option>
+                                <option value="circle">Dairesel</option>
+                                <option value="grid">Izgara</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="actions-center">
+                        <button id="buildGraphBtn" class="btn btn-primary">Graph Oluştur</button>
+                    </div>
+
+                    <div id="errorBanner" class="error-banner hidden"></div>
+                </div>
+
+                <!-- Sağ Kolon: İnteraktif Graph ve İstatistikler -->
+                <div class="card graph-panel">
+                    <div class="card-header">
+                        <h3>2. İnteraktif Kod Grafiği (NetworkX + Cytoscape)</h3>
+                        <div class="graph-toolbar">
+                            <button id="fitGraphBtn" class="btn btn-sm btn-secondary">Ekrana Sığdır</button>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Düğüm (Node)</span>
+                            <strong id="statNodes">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Kenar (Edge)</span>
+                            <strong id="statEdges">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Dallanma</span>
+                            <strong id="statBranches">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Cyclomatic (Tahmini)</span>
+                            <strong id="statComplexity">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Maks. Derinlik</span>
+                            <strong id="statDepth">-</strong>
+                        </div>
+                    </div>
+
+                    <div class="legend-bar">
+                        <span class="legend-item"><i class="dot entry"></i> Başlangıç / Fonksiyon</span>
+                        <span class="legend-item"><i class="dot branch"></i> Koşul / Döngü (Branch)</span>
+                        <span class="legend-item"><i class="dot statement"></i> Deyim / İşlem</span>
+                        <span class="legend-item"><i class="dot exit"></i> Return / Çıkış</span>
+                    </div>
+
+                    <div id="cy" class="graph-canvas"></div>
+
+                    <div id="nodeInspector" class="inspector-box">
+                        <span class="inspector-title">Düğüm Detayı:</span>
+                        <span id="inspectorText">İncelemek için graph üzerindeki bir düğüme tıklayın.</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

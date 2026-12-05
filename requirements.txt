@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+radon
+coverage
+pytest
+networkx
+numpy
+pydantic
+jinja2
+python-multipart
