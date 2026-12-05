@@ -9,6 +9,20 @@ const jsonlUpload = document.getElementById("jsonlUpload");
 const errorBanner = document.getElementById("errorBanner");
 const inspectorText = document.getElementById("inspectorText");
 
+const topbarTitle = document.getElementById("topbarTitle");
+const topbarSubtitle = document.getElementById("topbarSubtitle");
+const story1Panel = document.getElementById("story1-panel");
+const story2Panel = document.getElementById("story2-panel");
+const navItems = document.querySelectorAll(".nav-item");
+
+const metricsProblemSelect = document.getElementById("metricsProblemSelect");
+const metricsCodeEditor = document.getElementById("metricsCodeEditor");
+const analyzeMetricsBtn = document.getElementById("analyzeMetricsBtn");
+const metricsErrorBanner = document.getElementById("metricsErrorBanner");
+const metricsCountBadge = document.getElementById("metricsCountBadge");
+const metricsGrid = document.getElementById("metricsGrid");
+const functionsTableBody = document.getElementById("functionsTableBody");
+
 const statNodes = document.getElementById("statNodes");
 const statEdges = document.getElementById("statEdges");
 const statBranches = document.getElementById("statBranches");
@@ -32,12 +46,14 @@ async function loadHumanEvalProblems() {
     const res = await fetch("/api/story1/humaneval");
     problems = await res.json();
     problemSelect.innerHTML = "";
+    metricsProblemSelect.innerHTML = "";
     problems.forEach((p, idx) => {
         const opt = document.createElement("option");
         opt.value = p.task_id;
         opt.textContent = `${p.task_id} — ${p.entry_point}()`;
         if (idx === 0) opt.selected = true;
         problemSelect.appendChild(opt);
+        metricsProblemSelect.appendChild(opt.cloneNode(true));
     });
     if (problems.length > 0) {
         selectProblem(problems[0]);
@@ -46,6 +62,9 @@ async function loadHumanEvalProblems() {
 
 function selectProblem(problem) {
     codeEditor.value = problem.full_code;
+    metricsCodeEditor.value = problem.full_code;
+    problemSelect.value = problem.task_id;
+    metricsProblemSelect.value = problem.task_id;
     entryPointBadge.textContent = `def ${problem.entry_point}()`;
     buildGraph();
 }
@@ -53,6 +72,14 @@ function selectProblem(problem) {
 problemSelect.addEventListener("change", () => {
     const found = problems.find((p) => p.task_id === problemSelect.value);
     if (found) selectProblem(found);
+});
+
+metricsProblemSelect.addEventListener("change", () => {
+    const found = problems.find((p) => p.task_id === metricsProblemSelect.value);
+    if (found) {
+        metricsCodeEditor.value = found.full_code;
+        analyzeMetrics();
+    }
 });
 
 jsonlUpload.addEventListener("change", async (e) => {
@@ -229,5 +256,92 @@ layoutSelect.addEventListener("change", () => {
 fitGraphBtn.addEventListener("click", () => {
     if (cy) cy.fit(undefined, 24);
 });
+
+// Sekme geçişleri
+const TAB_META = {
+    story1: {
+        title: "User Story 1: HumanEval Kodunun Graph Olarak Gösterimi",
+        subtitle: "HumanEval veri setinden bir problem seçin veya kendi Python kodunuzu girerek CFG / AST grafiğini inceleyin.",
+    },
+    story2: {
+        title: "User Story 2: Koddan En Az 10 Adet Metrik Üretimi",
+        subtitle: "Radon ve AST analizörleri ile boyut, karmaşıklık, Halstead ve yapısal kod metriklerini hesaplayın.",
+    },
+};
+
+navItems.forEach((btn) => {
+    btn.addEventListener("click", () => {
+        if (btn.classList.contains("disabled")) return;
+        const tab = btn.dataset.tab;
+        navItems.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        story1Panel.classList.toggle("hidden", tab !== "story1");
+        story2Panel.classList.toggle("hidden", tab !== "story2");
+
+        if (TAB_META[tab]) {
+            topbarTitle.textContent = TAB_META[tab].title;
+            topbarSubtitle.textContent = TAB_META[tab].subtitle;
+        }
+        if (tab === "story2") {
+            if (!metricsCodeEditor.value.trim() && codeEditor.value.trim()) {
+                metricsCodeEditor.value = codeEditor.value;
+            }
+            analyzeMetrics();
+        }
+    });
+});
+
+async function analyzeMetrics() {
+    metricsErrorBanner.classList.add("hidden");
+    const code = metricsCodeEditor.value;
+
+    const res = await fetch("/api/story2/metrics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        metricsErrorBanner.textContent = data.detail || "Metrik hesaplanamadı.";
+        metricsErrorBanner.classList.remove("hidden");
+        return;
+    }
+
+    metricsCountBadge.textContent = `${data.total_metrics_count} Metrik`;
+    metricsGrid.innerHTML = "";
+    data.metrics.forEach((m) => {
+        const card = document.createElement("div");
+        card.className = "metric-card";
+        card.innerHTML = `
+            <div class="metric-top">
+                <span class="metric-name">${m.name}</span>
+                <span class="cat-badge">${m.category}</span>
+            </div>
+            <div class="metric-value">${m.value}</div>
+            <div class="metric-desc">${m.description}</div>
+        `;
+        metricsGrid.appendChild(card);
+    });
+
+    functionsTableBody.innerHTML = "";
+    if (data.functions.length === 0) {
+        functionsTableBody.innerHTML = '<tr><td colspan="4" class="muted-cell">Fonksiyon bulunamadı.</td></tr>';
+    } else {
+        data.functions.forEach((fn) => {
+            const rankClass = fn.rank === "A" || fn.rank === "B" ? "" : fn.rank === "C" ? "warn" : "high";
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td><code>${fn.name}()</code></td>
+                <td>${fn.lineno}</td>
+                <td>${fn.complexity}</td>
+                <td><span class="rank-badge ${rankClass}">${fn.rank}</span></td>
+            `;
+            functionsTableBody.appendChild(tr);
+        });
+    }
+}
+
+analyzeMetricsBtn.addEventListener("click", analyzeMetrics);
 
 loadHumanEvalProblems();

@@ -24,9 +24,9 @@
                     <span class="badge-num">US-1</span>
                     <span>HumanEval &amp; Graph</span>
                 </button>
-                <button class="nav-item disabled" data-tab="story2" title="Sonraki adımda eklenecek">
+                <button class="nav-item" data-tab="story2">
                     <span class="badge-num">US-2</span>
-                    <span>Kod Metrikleri (10+)</span>
+                    <span>Kod Metrikleri (16)</span>
                 </button>
                 <button class="nav-item disabled" data-tab="story3" title="Sonraki adımda eklenecek">
                     <span class="badge-num">US-3/4</span>
@@ -149,6 +149,60 @@
                     <div id="nodeInspector" class="inspector-box">
                         <span class="inspector-title">Düğüm Detayı:</span>
                         <span id="inspectorText">İncelemek için graph üzerindeki bir düğüme tıklayın.</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- User Story 2: Kod Metrikleri -->
+            <section id="story2-panel" class="workspace-grid hidden">
+                <div class="card code-panel">
+                    <div class="card-header">
+                        <h3>1. Analiz Edilecek Python Kodu</h3>
+                        <span class="pill">Radon + AST</span>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="metricsProblemSelect">HumanEval Veri Setinden Seç</label>
+                        <select id="metricsProblemSelect"></select>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="metricsCodeEditor">Python Kaynak Kodu</label>
+                        <textarea id="metricsCodeEditor" spellcheck="false" rows="16" placeholder="Metrikleri hesaplanacak Python kodunu girin..."></textarea>
+                    </div>
+
+                    <div class="actions-center">
+                        <button id="analyzeMetricsBtn" class="btn btn-primary">Metrikleri Hesapla</button>
+                    </div>
+
+                    <div id="metricsErrorBanner" class="error-banner hidden"></div>
+                </div>
+
+                <div class="card metrics-panel">
+                    <div class="card-header">
+                        <h3>2. Üretilen Kod Metrikleri</h3>
+                        <span id="metricsCountBadge" class="pill">-</span>
+                    </div>
+
+                    <div id="metricsGrid" class="metrics-grid"></div>
+
+                    <div class="card-header" style="margin-top: 6px;">
+                        <h3>Fonksiyon Bazlı Cyclomatic Complexity</h3>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Fonksiyon</th>
+                                    <th>Satır</th>
+                                    <th>Karmaşıklık</th>
+                                    <th>Seviye (Rank)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="functionsTableBody">
+                                <tr><td colspan="4" class="muted-cell">Henüz analiz yapılmadı.</td></tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </section>

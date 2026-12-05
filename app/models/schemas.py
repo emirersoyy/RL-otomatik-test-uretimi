@@ -1,6 +1,6 @@
 """Pydantic şemaları (N-Katmanlı Mimari - Model Katmanı)."""
 
-from typing import List, Literal, Optional
+from typing import List, Literal, Optional, Union
 from pydantic import BaseModel, Field
 
 
@@ -62,3 +62,36 @@ class GraphResponse(BaseModel):
     nodes: List[GraphNode]
     edges: List[GraphEdge]
     stats: GraphStats
+
+
+class MetricsRequest(BaseModel):
+    """Kod metrikleri hesaplama isteği."""
+
+    code: str = Field(..., min_length=1, description="Metrikleri hesaplanacak Python kodu")
+
+
+class MetricItem(BaseModel):
+    """Tek bir kod metriği."""
+
+    key: str
+    name: str
+    value: Union[int, float, str]
+    category: str
+    description: str
+
+
+class FunctionComplexityItem(BaseModel):
+    """Fonksiyon bazlı cyclomatic complexity bilgisi."""
+
+    name: str
+    lineno: int
+    complexity: int
+    rank: str
+
+
+class MetricsResponse(BaseModel):
+    """Kod metrikleri analiz yanıtı."""
+
+    total_metrics_count: int
+    metrics: List[MetricItem]
+    functions: List[FunctionComplexityItem]
