@@ -8,3 +8,6 @@ numpy
 pydantic
 jinja2
 python-multipart
+openpyxl
+httpx
+pytest-cov
