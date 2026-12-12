@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <title>Labirent ve Fare — Q-Learning 2D Görsel Simülasyonu</title>
+    <style>
+        body {
+            font-family: "Segoe UI", system-ui, sans-serif;
+            background: #0f172a;
+            color: #f1f5f9;
+            margin: 0;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        .layout {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        h1 { font-size: 20px; margin: 0; }
+        canvas { background: #0b1220; border-radius: 8px; border: 1px solid #334155; cursor: pointer; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        button {
+            border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700;
+            cursor: pointer; color: white; background: #3b82f6;
+        }
+        button.green { background: #10b981; }
+        button.red { background: #ef4444; }
+        .stat { font-size: 13px; color: #93c5fd; font-weight: 600; }
+        label { font-size: 12px; color: #cbd5e1; display: flex; justify-content: space-between; }
+        input[type="range"] { width: 100%; }
+    </style>
+</head>
+<body>
+    <h1>Labirent ve Fare — Tabular Q-Learning 2D Oyun Simülasyonu</h1>
+    <div class="layout">
+        <div class="card">
+            <div class="stat">Hücreye tıklayarak canlı harita düzenleyebilirsiniz (Boş → Duvar → Tuzak)</div>
+            <canvas id="mazeCanvas" width="496" height="496"></canvas>
+        </div>
+        <div class="card" style="width: 340px;">
+            <div id="statsBox" class="stat">Bölüm: 1 | Adım: 0 | Ödül: 0.0 | Başarı: %0</div>
+            <div class="btn-row">
+                <button id="toggleBtn">▶ Başlat</button>
+                <button id="fastBtn" class="green">⚡ +100 Bölüm Eğit</button>
+                <button id="resetBtn" class="red">↺ Sıfırla</button>
+            </div>
+            <div>
+                <label><span>Adım Hızı (ms)</span><span id="speedVal">40</span></label>
+                <input type="range" id="speedRange" min="10" max="250" value="40" />
+            </div>
+            <div>
+                <label><span>Epsilon (Keşif Oranı)</span><span id="epsVal">0.90</span></label>
+                <input type="range" id="epsRange" min="0" max="1" step="0.05" value="0.90" />
+            </div>
+            <div>
+                <label><span>Alpha (Öğrenme Oranı)</span><span id="alphaVal">0.25</span></label>
+                <input type="range" id="alphaRange" min="0.05" max="0.90" step="0.05" value="0.25" />
+            </div>
+            <div class="stat">Bölüm Bazlı Toplam Ödül Eğrisi</div>
+            <canvas id="chartCanvas" width="340" height="190"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_GRID = [
+            "S..#....",
+            ".#.T.#B.",
+            "...#....",
+            ".###.##.",
+            ".B...T..",
+            ".#.##.#.",
+            "...T..#.",
+            ".#....#G"
+        ];
+        const ROWS = 8, COLS = 8, CELL = 62;
+        const DELTAS = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+        const ARROWS = ["↑", "→", "↓", "←"];
+
+        let grid = DEFAULT_GRID.map(r => r.split(""));
+        let qTable = {};
+        let mouse = [0, 0];
+        let bonuses = new Set();
+        let steps = 0, episode = 1, epReward = 0;
+        let epsilon = 0.90, alpha = 0.25, gamma = 0.92;
+        let history = [];
+        let timer = null;
+
+        const mCanvas = document.getElementById("mazeCanvas");
+        const mCtx = mCanvas.getContext("2d");
+        const cCanvas = document.getElementById("chartCanvas");
+        const cCtx = cCanvas.getContext("2d");
+
+        function initQ() {
+            qTable = {};
+            for (let r = 0; r < ROWS; r++)
+                for (let c = 0; c < COLS; c++)
+                    qTable[`${r},${c}`] = [0, 0, 0, 0];
+            history = [];
+            episode = 1;
+            resetEpisode();
+        }
+
+        function resetEpisode() {
+            mouse = [0, 0];
+            bonuses.clear();
+            steps = 0;
+            epReward = 0;
+        }
+
+        function chooseAction(r, c) {
+            if (Math.random() < epsilon) return Math.floor(Math.random() * 4);
+            const q = qTable[`${r},${c}`];
+            const mx = Math.max(...q);
+            const best = q.map((v, i) => v === mx ? i : -1).filter(i => i >= 0);
+            return best[Math.floor(Math.random() * best.length)];
+        }
+
+        function stepOnce() {
+            const [r, c] = mouse;
+            const act = chooseAction(r, c);
+            const [dr, dc] = DELTAS[act];
+            const nr = r + dr, nc = c + dc;
+            steps++;
+            let reward = -0.4, done = false, won = false;
+            let next = [r, c];
+
+            if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || grid[nr][nc] === "#") {
+                reward = -2.0;
+            } else {
+                next = [nr, nc];
+                mouse = next;
+                const cell = grid[nr][nc];
+                if (cell === "G") { reward = 50.0; done = true; won = true; }
+                else if (cell === "T") { reward = -25.0; done = true; }
+                else if (cell === "B" && !bonuses.has(`${nr},${nc}`)) {
+                    bonuses.add(`${nr},${nc}`);
+                    reward = 4.0;
+                }
+            }
+            if (steps >= 120) done = true;
+
+            const curQ = qTable[`${r},${c}`][act];
+            const nextMax = done ? 0 : Math.max(...qTable[`${next[0]},${next[1]}`]);
+            qTable[`${r},${c}`][act] = curQ + alpha * (reward + gamma * nextMax - curQ);
+            epReward += reward;
+
+            if (done) {
+                history.push({ reward: epReward, won });
+                epsilon = Math.max(0.05, +(epsilon * 0.96).toFixed(3));
+                document.getElementById("epsRange").value = epsilon;
+                document.getElementById("epsVal").textContent = epsilon.toFixed(2);
+                episode++;
+                resetEpisode();
+            }
+        }
+
+        function heatColor(v) {
+            if (Math.abs(v) < 0.05) return "#0f172a";
+            if (v > 0) {
+                const t = Math.min(1, v / 50);
+                return `rgb(16, ${Math.round(50 + 140 * t)}, ${Math.round(40 + 50 * t)})`;
+            }
+            const t = Math.min(1, Math.abs(v) / 25);
+            return `rgb(${Math.round(60 + 150 * t)}, 24, 36)`;
+        }
+
+        function draw() {
+            mCtx.clearRect(0, 0, mCanvas.width, mCanvas.height);
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const x = c * CELL, y = r * CELL;
+                    const cell = grid[r][c];
+                    const q = qTable[`${r},${c}`];
+                    const maxQ = Math.max(...q);
+                    mCtx.fillStyle = cell === "#" ? "#334155" : cell === "T" ? "#7f1d1d" : cell === "G" ? "#ca8a04" : heatColor(maxQ);
+                    mCtx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+
+                    mCtx.fillStyle = "#e2e8f0";
+                    mCtx.textAlign = "center";
+                    if (cell === "#") { mCtx.font = "bold 11px Segoe UI"; mCtx.fillText("DUVAR", x + 31, y + 35); }
+                    else if (cell === "T") { mCtx.font = "bold 11px Segoe UI"; mCtx.fillText("TUZAK -25", x + 31, y + 35); }
+                    else if (cell === "G") { mCtx.font = "bold 11px Segoe UI"; mCtx.fillText("PEYNİR +50", x + 31, y + 35); }
+                    else {
+                        const arrow = q.every(v => Math.abs(v) < 1e-6) ? "·" : ARROWS[q.indexOf(maxQ)];
+                        mCtx.font = "bold 16px Segoe UI";
+                        mCtx.fillText(arrow, x + 31, y + 26);
+                        mCtx.font = "11px Consolas";
+                        mCtx.fillStyle = "#94a3b8";
+                        mCtx.fillText(maxQ.toFixed(1), x + 31, y + 46);
+                        if (cell === "B" && !bonuses.has(`${r},${c}`)) {
+                            mCtx.fillStyle = "#fbbf24";
+                            mCtx.beginPath(); mCtx.arc(x + CELL - 12, y + 12, 5, 0, Math.PI * 2); mCtx.fill();
+                        }
+                    }
+                }
+            }
+            const mx = mouse[1] * CELL + 31, my = mouse[0] * CELL + 31;
+            mCtx.fillStyle = "#38bdf8";
+            mCtx.beginPath(); mCtx.arc(mx, my, 17, 0, Math.PI * 2); mCtx.fill();
+            mCtx.fillStyle = "#0f172a"; mCtx.font = "bold 10px Segoe UI"; mCtx.fillText("FARE", mx, my + 3);
+
+            const rec = history.slice(-30);
+            const winPct = rec.length ? Math.round(rec.filter(h => h.won).length / rec.length * 100) : 0;
+            document.getElementById("statsBox").textContent =
+                `Bölüm: ${episode} | Adım: ${steps} | Ödül: ${epReward.toFixed(1)} | Son 30 Başarı: %${winPct}`;
+
+            cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+            const pts = history.slice(-80);
+            if (pts.length >= 2) {
+                const vals = pts.map(p => p.reward);
+                const lo = Math.min(-30, ...vals), hi = Math.max(52, ...vals);
+                cCtx.strokeStyle = "#10b981"; cCtx.lineWidth = 2; cCtx.beginPath();
+                vals.forEach((v, i) => {
+                    const px = 8 + (i / (vals.length - 1)) * (cCanvas.width - 16);
+                    const py = cCanvas.height - 8 - ((v - lo) / (hi - lo)) * (cCanvas.height - 20);
+                    i === 0 ? cCtx.moveTo(px, py) : cCtx.lineTo(px, py);
+                });
+                cCtx.stroke();
+            }
+        }
+
+        mCanvas.addEventListener("click", (e) => {
+            const rect = mCanvas.getBoundingClientRect();
+            const c = Math.floor((e.clientX - rect.left) / CELL);
+            const r = Math.floor((e.clientY - rect.top) / CELL);
+            if ((r === 0 && c === 0) || (r === ROWS - 1 && c === COLS - 1)) return;
+            grid[r][c] = grid[r][c] === "." ? "#" : (grid[r][c] === "#" ? "T" : ".");
+            draw();
+        });
+
+        document.getElementById("toggleBtn").onclick = (e) => {
+            if (timer) { clearInterval(timer); timer = null; e.target.textContent = "▶ Başlat"; }
+            else {
+                e.target.textContent = "⏸ Duraklat";
+                timer = setInterval(() => { stepOnce(); draw(); }, +document.getElementById("speedRange").value);
+            }
+        };
+        document.getElementById("speedRange").oninput = (e) => {
+            document.getElementById("speedVal").textContent = e.target.value;
+            if (timer) {
+                clearInterval(timer);
+                timer = setInterval(() => { stepOnce(); draw(); }, +e.target.value);
+            }
+        };
+        document.getElementById("epsRange").oninput = (e) => {
+            epsilon = +e.target.value; document.getElementById("epsVal").textContent = epsilon.toFixed(2);
+        };
+        document.getElementById("alphaRange").oninput = (e) => {
+            alpha = +e.target.value; document.getElementById("alphaVal").textContent = alpha.toFixed(2);
+        };
+        document.getElementById("fastBtn").onclick = () => {
+            for (let ep = 0; ep < 100; ep++) {
+                const cur = episode;
+                while (episode === cur) stepOnce();
+            }
+            draw();
+        };
+        document.getElementById("resetBtn").onclick = () => { initQ(); draw(); };
+
+        initQ();
+        draw();
+    </script>
+</body>
+</html>
