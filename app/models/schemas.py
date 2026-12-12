@@ -95,3 +95,196 @@ class MetricsResponse(BaseModel):
     total_metrics_count: int
     metrics: List[MetricItem]
     functions: List[FunctionComplexityItem]
+
+
+# ============================================================================
+# US-3, US-4, Opsiyonel Tahminleme (K1-3) ve US-5 (Mutasyon) DTO Şemaları
+# ============================================================================
+
+
+class ExecutionResult(BaseModel):
+    """Sandbox alt sürecinde tek bir kod/test koşumunun izole sonucu."""
+
+    ok: bool
+    timed_out: bool = False
+    syntax_error: Optional[str] = None
+    exception_type: Optional[str] = None
+    exception_msg: Optional[str] = None
+    return_value_repr: Optional[str] = None
+    stdout_text: str = ""
+    executed_lines: List[int] = Field(default_factory=list)
+    executed_branches: List[str] = Field(default_factory=list)
+    branch_distances: List[float] = Field(default_factory=list)
+    duration_ms: float = 0.0
+
+
+class LineCoverageItem(BaseModel):
+    """Satır bazlı kapsama durumu (Yeşil/Sarı/Kırmızı kod görünümü için)."""
+
+    lineno: int
+    code: str
+    status: Literal["covered", "partial", "missed", "non_executable"]
+    hit_count: int = 0
+
+
+class FunctionCoverageItem(BaseModel):
+    """Emma / ReSharper stili fonksiyon bazlı kapsama özeti."""
+
+    name: str
+    start_line: int
+    end_line: int
+    executable_lines: int
+    covered_lines: int
+    line_coverage_pct: float
+    total_branches: int = 0
+    covered_branches: int = 0
+    branch_coverage_pct: float = 100.0
+
+
+class CoverageReport(BaseModel):
+    """Kaynak kod ve test koşumu sonucunda üretilen detaylı kapsama raporu."""
+
+    compilation_ok: bool
+    syntax_error: Optional[str] = None
+    timed_out: bool = False
+    runtime_error: Optional[str] = None
+    line_cover_rate: float = 0.0
+    branch_cover_rate: float = 0.0
+    covered_lines_count: int = 0
+    executable_lines_count: int = 0
+    covered_branches_count: int = 0
+    total_branches_count: int = 0
+    execution_time_ms: float = 0.0
+    lines: List[LineCoverageItem] = Field(default_factory=list)
+    functions: List[FunctionCoverageItem] = Field(default_factory=list)
+
+
+class ManualCoverageRequest(BaseModel):
+    """Kullanıcının kendi kodu ve kendi test kodunu birlikte değerlendirme isteği."""
+
+    code: str = Field(..., min_length=1, description="Test edilecek Python kaynak kodu")
+    test_code: str = Field(default="", description="Pytest veya assert tabanlı test kodu")
+    timeout_sec: float = Field(default=1.0, gt=0.05, le=5.0)
+
+
+class GeneratedTestCase(BaseModel):
+    """RL ajanı tarafından keşfedilen ve budamadan geçen tek bir pytest testi."""
+
+    name: str
+    args_repr: List[str] = Field(default_factory=list)
+    oracle_type: Literal["return", "stdout", "both", "smoke"] = "return"
+    expected_return_repr: Optional[str] = None
+    expected_stdout: Optional[str] = None
+    pytest_code: str
+    covered_lines: List[int] = Field(default_factory=list)
+    covered_branches: List[str] = Field(default_factory=list)
+    action_used: str = ""
+
+
+class EpisodePoint(BaseModel):
+    """RL ajanının bölüm (episode) bazlı öğrenme eğrisi veri noktası."""
+
+    episode: int
+    total_reward: float
+    line_coverage_pct: float
+    branch_coverage_pct: float
+    epsilon: float
+    best_action: str = ""
+
+
+class OptimalEstimationResult(BaseModel):
+    """[K1-3 Opsiyonel] Kod metrikleri ve RL doygunluğuna dayalı hata ve optimum test tahmini."""
+
+    estimated_bugs: float
+    halstead_bugs_raw: float
+    risk_level: Literal["Düşük", "Orta", "Yüksek", "Kritik"]
+    risk_score: float
+    optimal_test_count: int
+    mccabe_independent_paths: int
+    boundary_value_count: int
+    rl_saturation_episode: int
+    actual_generated_tests: int
+    adequacy_ratio_pct: float
+    explanation: str
+
+
+class RLCoverageRequest(BaseModel):
+    """Tabular Q-Learning RL test üretim ve Cover Rate analiz isteği."""
+
+    code: str = Field(..., min_length=1, description="Test üretilecek Python kaynak kodu")
+    entry_point: Optional[str] = Field(
+        default=None, description="Hedef fonksiyon adı (boşsa ilk fonksiyon seçilir)"
+    )
+    episodes: int = Field(default=60, ge=5, le=500)
+    steps_per_episode: int = Field(default=8, ge=1, le=50)
+    alpha: float = Field(default=0.25, gt=0.0, le=1.0)
+    gamma: float = Field(default=0.85, ge=0.0, le=1.0)
+    epsilon_start: float = Field(default=0.9, ge=0.0, le=1.0)
+    epsilon_decay: float = Field(default=0.94, gt=0.0, le=1.0)
+    seed: int = Field(default=42)
+    timeout_sec: float = Field(default=0.8, gt=0.05, le=5.0)
+
+
+class RLCoverageResponse(BaseModel):
+    """US-3 & US-4 RL tabanlı test üretimi, Cover Rate ve tahminleme yanıtı."""
+
+    entry_point: str
+    compilation_ok: bool
+    syntax_error: Optional[str] = None
+    cover_rate: float = 0.0
+    branch_cover_rate: float = 0.0
+    random_baseline_cover_rate: float = 0.0
+    random_baseline_branch_rate: float = 0.0
+    rl_coverage_lift: float = 0.0
+    test_count: int = 0
+    pytest_suite_code: str = ""
+    test_cases: List[GeneratedTestCase] = Field(default_factory=list)
+    episode_history: List[EpisodePoint] = Field(default_factory=list)
+    coverage_report: CoverageReport
+    estimation: Optional[OptimalEstimationResult] = None
+    generation_time_ms: float = 0.0
+
+
+class MutantResultItem(BaseModel):
+    """Tek bir AST mutantının değerlendirme sonucu."""
+
+    mutant_id: str
+    operator: str
+    lineno: int
+    original_code: str
+    mutated_code: str
+    status: Literal["killed", "survived", "timeout", "invalid"]
+    kill_reason: str = ""
+    duration_ms: float = 0.0
+
+
+class MutationRequest(BaseModel):
+    """US-5 AST Mutasyon testi, süre ve derlenme oranı analiz isteği."""
+
+    code: str = Field(..., min_length=1, description="Mutasyona uğratılacak Python kaynak kodu")
+    test_code: Optional[str] = Field(
+        default=None,
+        description="Çalıştırılacak pytest kodu (boş bırakılırsa RL ajanı otomatik üretir)",
+    )
+    max_mutants: int = Field(default=30, ge=1, le=150)
+    timeout_sec: float = Field(default=0.8, gt=0.05, le=5.0)
+
+
+class MutationResponse(BaseModel):
+    """US-5 Mutation Score, Test Execution Time ve Compilation Rate yanıtı."""
+
+    compilation_ok: bool
+    syntax_error: Optional[str] = None
+    compilation_rate: float = 0.0
+    compiled_tests_count: int = 0
+    total_tests_count: int = 0
+    mutation_score: float = 0.0
+    total_mutants: int = 0
+    killed_mutants: int = 0
+    survived_mutants: int = 0
+    timeout_mutants: int = 0
+    test_execution_time_ms: float = 0.0
+    total_analysis_time_ms: float = 0.0
+    used_test_code: str = ""
+    mutants: List[MutantResultItem] = Field(default_factory=list)
+
