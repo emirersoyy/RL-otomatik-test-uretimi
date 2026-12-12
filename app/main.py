@@ -1,6 +1,8 @@
 """FastAPI Web Uygulaması Ana Giriş Noktası."""
 
+from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -10,13 +12,23 @@ from app.routers.story1_router import router as story1_router
 from app.routers.story2_router import router as story2_router
 from app.routers.story3_4_router import router as story3_4_router
 from app.routers.story5_router import router as story5_router
+from app.services.sandbox_runner import SandboxRunner
 
 BASE_DIR = Path(__file__).resolve().parents[1]
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Uygulama kapanışında kalıcı Sandbox alt sürecini güvenli şekilde sonlandırır."""
+    yield
+    SandboxRunner.get_shared().close()
+
 
 app = FastAPI(
     title="RL ile Otomatik TestCase Hazırlama",
     description="Yazılım Sınama Proje I - Reinforcement Learning Tabanlı Test Üretimi ve Analiz Platformu",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")

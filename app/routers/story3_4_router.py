@@ -1,6 +1,7 @@
 """User Story 3, 4 ve Opsiyonel Tahminleme (K1-2 & K1-3) FastAPI Rotaları."""
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import PlainTextResponse
 
 from app.models.schemas import (
     CoverageReport,
@@ -36,3 +37,18 @@ def generate_rl_tests_and_coverage(payload: RLCoverageRequest) -> RLCoverageResp
     if not payload.code.strip():
         raise HTTPException(status_code=400, detail="Kaynak kod boş olamaz.")
     return _rl_service.generate_tests_and_coverage(payload)
+
+
+@router.post("/export-pytest", response_class=PlainTextResponse)
+def export_standalone_pytest_file(payload: RLCoverageRequest) -> PlainTextResponse:
+    """Kaynak kod + üretilen pytest testlerini doğrudan indirilebilir bağımsız .py dosyası olarak döner."""
+    if not payload.code.strip():
+        raise HTTPException(status_code=400, detail="Kaynak kod boş olamaz.")
+    resp = _rl_service.generate_tests_and_coverage(payload)
+    if not resp.compilation_ok:
+        raise HTTPException(status_code=400, detail=resp.syntax_error or "Kod derlenemedi.")
+    filename = f"test_{resp.entry_point}_rl.py"
+    return PlainTextResponse(
+        content=resp.standalone_pytest_file,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

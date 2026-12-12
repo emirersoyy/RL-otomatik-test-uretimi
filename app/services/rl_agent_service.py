@@ -98,6 +98,12 @@ class QLearningTestGenerator:
             branch_cover_rate=rl_branch,
             actual_test_count=len(test_cases),
         )
+        standalone_file = (
+            f"# RL TestCase Studio — Otomatik Üretilen Bağımsız Pytest Paketi ({sig.entry_point})\n\n"
+            f"{code.strip()}\n\n\n{pytest_code.strip()}\n"
+            if pytest_code.strip()
+            else ""
+        )
 
         return RLCoverageResponse(
             entry_point=sig.entry_point,
@@ -113,6 +119,7 @@ class QLearningTestGenerator:
             episode_history=rl_result["history"],
             coverage_report=final_report,
             estimation=estimation,
+            standalone_pytest_file=standalone_file,
             generation_time_ms=round((time.perf_counter_ns() - start_ns) / 1_000_000, 2),
         )
 

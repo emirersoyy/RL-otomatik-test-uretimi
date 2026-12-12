@@ -54,6 +54,7 @@ class ParamSpec:
     is_vararg: bool = False
     has_default: bool = False
     default_val: Any = None
+    has_type_guard: bool = False
     bound_numbers: List[float] = field(default_factory=list)
     bound_strings: List[str] = field(default_factory=list)
 
@@ -278,6 +279,8 @@ class ASTSignatureExtractor:
                         global_strs.add(k.value)
             elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
                 self._collect_modulo(node, param_map, mod_consts)
+            elif isinstance(node, ast.Call):
+                self._collect_type_guard_call(node, param_map)
             elif isinstance(node, ast.Compare):
                 self._bind_compare_constants(node, param_map)
 
@@ -301,6 +304,19 @@ class ASTSignatureExtractor:
             param_map[node.left.id].bound_numbers.extend(
                 [float(c_int), float(c_int * 2), float(c_int + 1)]
             )
+
+    def _collect_type_guard_call(
+        self, node: ast.Call, param_map: Dict[str, ParamSpec]
+    ) -> None:
+        if not isinstance(node.func, ast.Name) or not node.args:
+            return
+        first_arg = node.args[0]
+        if (
+            node.func.id in ("isinstance", "type")
+            and isinstance(first_arg, ast.Name)
+            and first_arg.id in param_map
+        ):
+            param_map[first_arg.id].has_type_guard = True
 
     def _bind_compare_constants(
         self, node: ast.Compare, param_map: Dict[str, ParamSpec]
@@ -428,6 +444,8 @@ class InputActionSynthesizer:
         return tuple(built)
 
     def _sample_for_param(self, spec: ParamSpec, action: str) -> Any:
+        if spec.has_type_guard and action == "NEGATIVE_EXTREME" and self._rng.random() < 0.65:
+            return self._sample_cross_type_probe(spec.kind)
         if spec.kind == "bool":
             return False if action in ("ZERO_EMPTY", "CONST_NEIGHBOR_LOW") else self._rng.choice([True, False])
         if spec.kind in ("int", "float"):
@@ -437,6 +455,16 @@ class InputActionSynthesizer:
         if spec.kind.startswith("list"):
             return self._sample_list(spec.kind, action)
         return 1
+
+    def _sample_cross_type_probe(self, declared_kind: str) -> Any:
+        """isinstance/type savunma dallarını tetiklemek için alternatif tipte güvenli girdi döner."""
+        if declared_kind == "str":
+            return self._rng.choice([[1, 2, 3], (1, 2), 123])
+        if declared_kind in ("int", "float"):
+            return self._rng.choice(["invalid", [1, 2]])
+        if declared_kind.startswith("list"):
+            return self._rng.choice(["abc", 123])
+        return None
 
     def _sample_number(self, spec: ParamSpec, action: str) -> Any:
         as_fl = spec.kind == "float"

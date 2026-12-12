@@ -391,3 +391,47 @@ def test_wb15_worker_internal_instrumentation_and_string_list_rl() -> None:
     assert rl_resp.cover_rate == 100.0
     assert any(tc.oracle_type == "both" for tc in rl_resp.test_cases)
 
+
+def test_wb16_type_guard_cross_type_probe_on_excel_row48_length() -> None:
+    """WB-16: type(_str) is str savunma dalı içeren 48. satır length fonksiyonu %100 kapsanmalıdır."""
+    wb = openpyxl.load_workbook("67_Phython_Code_Small_DataSet.xlsx", read_only=True)
+    rows = [r[0] for r in wb.active.iter_rows(values_only=True) if r and r[0]]
+    length_code = rows[47]
+
+    resp = RLAgentService().generate_tests_and_coverage(
+        RLCoverageRequest(code=length_code, episodes=30, steps_per_episode=6, seed=42)
+    )
+    assert resp.compilation_ok is True
+    assert resp.cover_rate == 100.0
+    assert resp.branch_cover_rate == 100.0
+
+
+def test_wb17_equivalent_mutant_hint_detection() -> None:
+    """WB-17: abs_diff fonksiyonundaki 'a >= b' -> 'a > b' yaşayan sınır mutantı eşdeğer ipucu almalıdır."""
+    code = (
+        "def abs_diff(a: int, b: int) -> int:\n"
+        "    if a >= b:\n"
+        "        return a - b\n"
+        "    return b - a\n"
+    )
+    tests = (
+        "def test_1():\n    assert abs_diff(10, 4) == 6\n\n"
+        "def test_2():\n    assert abs_diff(4, 10) == 6\n\n"
+        "def test_3():\n    assert abs_diff(5, 5) == 0\n"
+    )
+    mut_res = MutationService().analyze(MutationRequest(code=code, test_code=tests))
+    assert mut_res.equivalent_mutant_hints >= 1
+    assert any(m.is_equivalent_hint and m.status == "survived" for m in mut_res.mutants)
+
+
+def test_wb18_export_standalone_pytest_endpoint_and_lifespan() -> None:
+    """WB-18: /api/story3/export-pytest indirilebilir bağımsız .py üretmeli ve lifespan temiz kapanmalıdır."""
+    code = "def cube(n: int) -> int:\n    return n * n * n\n"
+    with TestClient(app) as scoped_client:
+        res = scoped_client.post("/api/story3/export-pytest", json={"code": code, "episodes": 10})
+        assert res.status_code == 200
+        assert "def cube(" in res.text
+        assert "def test_cube_rl_" in res.text
+        assert "test_cube_rl.py" in res.headers.get("content-disposition", "")
+
+

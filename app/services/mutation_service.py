@@ -37,6 +37,7 @@ class _MutantCandidate:
     original_snippet: str
     mutated_snippet: str
     mutated_source: str
+    is_boundary_ror: bool = False
 
 
 _AOR_MAP: Dict[Type[ast.operator], Type[ast.operator]] = {
@@ -170,11 +171,14 @@ class MutationService:
             )
 
         candidates = self._generate_mutants(tree, code, max_mutants=request.max_mutants)
+        covered_base_lines = set(base_res.executed_lines)
+        covered_base_branches = set(base_res.executed_branches)
 
         mutant_items: List[MutantResultItem] = []
         killed = 0
         survived = 0
         timed_out_cnt = 0
+        equiv_hints = 0
         per_mutant_timeout = min(request.timeout_sec, max(0.35, (base_exec_ms / 1000.0) * 4.0 + 0.35))
 
         for idx, cand in enumerate(candidates, start=1):
@@ -185,6 +189,7 @@ class MutationService:
                 timeout_sec=per_mutant_timeout,
             )
 
+            is_equiv = False
             if m_res.timed_out:
                 status = "timeout"
                 timed_out_cnt += 1
@@ -196,7 +201,19 @@ class MutationService:
             else:
                 status = "survived"
                 survived += 1
-                reason = f"Satır {cand.lineno} üzerindeki değişimi mevcut assert'ler yakalayamadı"
+                both_sides_covered = (
+                    f"{cand.lineno}:T" in covered_base_branches
+                    and f"{cand.lineno}:F" in covered_base_branches
+                )
+                if cand.is_boundary_ror and (both_sides_covered or cand.lineno in covered_base_lines):
+                    is_equiv = True
+                    equiv_hints += 1
+                    reason = (
+                        "Olası Eşdeğer (Equivalent) Mutant: Karar dalı kapsanmasına rağmen "
+                        "sınır eşitliği (<= / >=) değişimi çıktıyı etkilemedi"
+                    )
+                else:
+                    reason = f"Satır {cand.lineno} üzerindeki değişimi mevcut assert'ler yakalayamadı"
 
             mutant_items.append(
                 MutantResultItem(
@@ -206,6 +223,7 @@ class MutationService:
                     original_code=cand.original_snippet,
                     mutated_code=cand.mutated_snippet,
                     status=status,
+                    is_equivalent_hint=is_equiv,
                     kill_reason=reason[:180],
                     duration_ms=round(m_res.duration_ms, 3),
                 )
@@ -231,6 +249,7 @@ class MutationService:
             killed_mutants=killed,
             survived_mutants=survived,
             timeout_mutants=timed_out_cnt,
+            equivalent_mutant_hints=equiv_hints,
             test_execution_time_ms=base_exec_ms,
             total_analysis_time_ms=total_ms,
             used_test_code=used_test_code,
@@ -331,10 +350,16 @@ class MutationService:
         """AST düğümlerini tarayarak AOR, ROR, LCR ve CRP mutant adaylarını üretir."""
         doc_ids = _collect_docstring_ids(tree)
         lines = code.splitlines()
-        specs: List[Tuple[str, int, int, Callable[[ast.AST], ast.AST]]] = []
+        specs: List[Tuple[str, int, int, Callable[[ast.AST], ast.AST], bool]] = []
 
         # ast.NodeTransformer.visit sırasıyla birebir aynı ön-gezinti (pre-order) indekslemesi
         counter = 0
+        boundary_pairs = {
+            (ast.Lt, ast.LtE),
+            (ast.LtE, ast.Lt),
+            (ast.Gt, ast.GtE),
+            (ast.GtE, ast.Gt),
+        }
 
         def walk_preorder(node: ast.AST, inside_fn: bool = False) -> None:
             nonlocal counter
@@ -355,6 +380,7 @@ class MutationService:
                             lambda n, cls=new_op_cls: ast.BinOp(
                                 left=n.left, op=cls(), right=n.right
                             ),
+                            False,
                         )
                     )
                 elif isinstance(node, ast.AugAssign) and type(node.op) in _AOR_MAP:
@@ -367,11 +393,13 @@ class MutationService:
                             lambda n, cls=new_op_cls: ast.AugAssign(
                                 target=n.target, op=cls(), value=n.value
                             ),
+                            False,
                         )
                     )
                 elif isinstance(node, ast.Compare) and len(node.ops) == 1:
                     op_type = type(node.ops[0])
                     for repl_cls in _ROR_MAP.get(op_type, []):
+                        is_bnd = (op_type, repl_cls) in boundary_pairs
                         specs.append(
                             (
                                 "ROR",
@@ -382,6 +410,7 @@ class MutationService:
                                     ops=[cls()],
                                     comparators=n.comparators,
                                 ),
+                                is_bnd,
                             )
                         )
                 elif isinstance(node, ast.BoolOp) and type(node.op) in _LCR_MAP:
@@ -394,6 +423,7 @@ class MutationService:
                             lambda n, cls=new_bool_cls: ast.BoolOp(
                                 op=cls(), values=n.values
                             ),
+                            False,
                         )
                     )
                 elif isinstance(node, ast.Constant):
@@ -404,6 +434,7 @@ class MutationService:
                                 lineno,
                                 order_idx,
                                 lambda n: ast.Constant(value=not n.value),
+                                False,
                             )
                         )
                     elif isinstance(node.value, int):
@@ -414,6 +445,7 @@ class MutationService:
                                 lineno,
                                 order_idx,
                                 lambda n, v=new_val: ast.Constant(value=v),
+                                False,
                             )
                         )
                     elif isinstance(node.value, float):
@@ -424,6 +456,7 @@ class MutationService:
                                 lineno,
                                 order_idx,
                                 lambda n, v=new_val: ast.Constant(value=v),
+                                False,
                             )
                         )
                     elif isinstance(node.value, str) and 1 <= len(node.value) <= 30:
@@ -433,6 +466,7 @@ class MutationService:
                                 lineno,
                                 order_idx,
                                 lambda n: ast.Constant(value=f"{n.value}_MUT"),
+                                False,
                             )
                         )
 
@@ -460,7 +494,7 @@ class MutationService:
         mutants: List[_MutantCandidate] = []
         seen_sources: set[str] = set()
 
-        for op_name, lineno, order_idx, fn in selected_specs:
+        for op_name, lineno, order_idx, fn, is_bnd in selected_specs:
             cloned = copy.deepcopy(tree)
             mutated_tree = _SingleNodeMutator(order_idx, fn).visit(cloned)
             ast.fix_missing_locations(mutated_tree)
@@ -484,6 +518,7 @@ class MutationService:
                     original_snippet=orig_line,
                     mutated_snippet=mut_snippet,
                     mutated_source=mut_src,
+                    is_boundary_ror=is_bnd,
                 )
             )
 

@@ -242,6 +242,7 @@ class RLCoverageResponse(BaseModel):
     episode_history: List[EpisodePoint] = Field(default_factory=list)
     coverage_report: CoverageReport
     estimation: Optional[OptimalEstimationResult] = None
+    standalone_pytest_file: str = ""
     generation_time_ms: float = 0.0
 
 
@@ -254,6 +255,7 @@ class MutantResultItem(BaseModel):
     original_code: str
     mutated_code: str
     status: Literal["killed", "survived", "timeout", "invalid"]
+    is_equivalent_hint: bool = False
     kill_reason: str = ""
     duration_ms: float = 0.0
 
@@ -283,6 +285,7 @@ class MutationResponse(BaseModel):
     killed_mutants: int = 0
     survived_mutants: int = 0
     timeout_mutants: int = 0
+    equivalent_mutant_hints: int = 0
     test_execution_time_ms: float = 0.0
     total_analysis_time_ms: float = 0.0
     used_test_code: str = ""
