@@ -241,6 +241,153 @@ def _safe_input_factory(max_calls: int = 16):
     return _fake_input
 
 
+def _run_call_mode(
+    task: Dict[str, Any],
+    env: Dict[str, Any],
+    out_stream: _BoundedStringIO,
+    executed_lines: Set[int],
+    line_hits: Dict[int, int],
+    executed_branches: Set[str],
+    branch_distances: Dict[str, float],
+    start_ns: int,
+) -> Dict[str, Any]:
+    entry_point = task["entry_point"]
+    args_code = task.get("args_code")
+    args = task.get("args", ())
+    kwargs = task.get("kwargs", {})
+
+    fn = env.get(entry_point)
+    if not callable(fn):
+        return {
+            "ok": False,
+            "timed_out": False,
+            "syntax_error": None,
+            "exception_type": "NameError",
+            "exception_msg": f"Fonksiyon bulunamadı: {entry_point}",
+            "return_value_repr": None,
+            "stdout_text": out_stream.getvalue(),
+            "executed_lines": sorted(executed_lines),
+            "line_hits": line_hits,
+            "executed_branches": sorted(executed_branches),
+            "branch_distances": branch_distances,
+            "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
+        }
+
+    call_stream = _BoundedStringIO()
+    sys.stdout = call_stream
+    ret_val = fn(*eval(args_code, env, env)) if args_code is not None else fn(*args, **kwargs)
+    try:
+        ret_repr = repr(ret_val)
+    except Exception:
+        ret_repr = "<unrepresentable>"
+
+    return {
+        "ok": True,
+        "timed_out": False,
+        "syntax_error": None,
+        "exception_type": None,
+        "exception_msg": None,
+        "return_value_repr": ret_repr,
+        "stdout_text": call_stream.getvalue(),
+        "executed_lines": sorted(executed_lines),
+        "line_hits": line_hits,
+        "executed_branches": sorted(executed_branches),
+        "branch_distances": branch_distances,
+        "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
+    }
+
+
+def _run_tests_mode(
+    test_code: str,
+    top_level_fn_names: List[str],
+    env: Dict[str, Any],
+    out_stream: _BoundedStringIO,
+    executed_lines: Set[int],
+    line_hits: Dict[int, int],
+    executed_branches: Set[str],
+    branch_distances: Dict[str, float],
+    start_ns: int,
+) -> Dict[str, Any]:
+    if not test_code.strip():
+        return {
+            "ok": True,
+            "timed_out": False,
+            "syntax_error": None,
+            "exception_type": None,
+            "exception_msg": None,
+            "return_value_repr": None,
+            "stdout_text": out_stream.getvalue(),
+            "executed_lines": sorted(executed_lines),
+            "line_hits": line_hits,
+            "executed_branches": sorted(executed_branches),
+            "branch_distances": branch_distances,
+            "test_failures": [],
+            "tests_run": 0,
+            "tests_passed": 0,
+            "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
+        }
+
+    try:
+        test_tree = ast.parse(test_code, filename=TEST_CODE_FILENAME)
+    except SyntaxError as exc:
+        return {
+            "ok": False,
+            "timed_out": False,
+            "syntax_error": f"Test kodu sözdizimi hatası (Satır {exc.lineno}): {exc.msg}",
+            "exception_type": "SyntaxError",
+            "exception_msg": str(exc),
+            "return_value_repr": None,
+            "stdout_text": out_stream.getvalue(),
+            "executed_lines": sorted(executed_lines),
+            "line_hits": line_hits,
+            "executed_branches": sorted(executed_branches),
+            "branch_distances": branch_distances,
+            "test_failures": [f"SyntaxError: {exc.msg}"],
+            "tests_run": 0,
+            "tests_passed": 0,
+            "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
+        }
+
+    exec(compile(test_tree, TEST_CODE_FILENAME, "exec"), env, env)
+    test_fns = [(name, obj) for name, obj in list(env.items()) if name.startswith("test_") and callable(obj)]
+    failures: List[str] = []
+    passed = 0
+
+    for t_name, t_fn in test_fns:
+        call_kwargs = {"capsys": _MiniCapsys(out_stream)} if "capsys" in inspect.signature(t_fn).parameters else {}
+        try:
+            t_fn(**call_kwargs)
+            passed += 1
+        except BaseException as t_exc:
+            failures.append(f"{t_name}: {type(t_exc).__name__}: {t_exc}")
+
+    if not test_fns and callable(env.get("check")) and top_level_fn_names and top_level_fn_names[-1] in env:
+        test_fns.append(("check", env["check"]))
+        try:
+            env["check"](env[top_level_fn_names[-1]])
+            passed += 1
+        except BaseException as c_exc:
+            failures.append(f"check: {type(c_exc).__name__}: {c_exc}")
+
+    return {
+        "ok": len(failures) == 0,
+        "timed_out": False,
+        "syntax_error": None,
+        "exception_type": "AssertionError" if failures else None,
+        "exception_msg": "; ".join(failures[:3]) if failures else None,
+        "return_value_repr": None,
+        "stdout_text": out_stream.getvalue(),
+        "executed_lines": sorted(executed_lines),
+        "line_hits": line_hits,
+        "executed_branches": sorted(executed_branches),
+        "branch_distances": branch_distances,
+        "test_failures": failures,
+        "tests_run": len(test_fns),
+        "tests_passed": passed,
+        "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
+    }
+
+
 def _execute_task_in_worker(task: Dict[str, Any]) -> Dict[str, Any]:
     """Alt süreç içinde tek bir görevi (call_function veya run_tests) izole yürütür."""
     mode = task.get("mode", "call_function")
@@ -296,14 +443,11 @@ def _execute_task_in_worker(task: Dict[str, Any]) -> Dict[str, Any]:
         return None
 
     out_stream = _BoundedStringIO()
-    old_stdout = sys.stdout
-    old_stderr = sys.stderr
-    old_stdin = sys.stdin
+    old_stdout, old_stderr, old_stdin = sys.stdout, sys.stderr, sys.stdin
     old_trace = sys.gettrace()
 
     safe_builtins = dict(builtins.__dict__)
     safe_builtins["input"] = _safe_input_factory()
-
     env: Dict[str, Any] = {"__builtins__": safe_builtins, "__name__": "__sandbox__"}
     env.update(_make_trace_helpers(executed_branches, branch_distances))
 
@@ -312,155 +456,23 @@ def _execute_task_in_worker(task: Dict[str, Any]) -> Dict[str, Any]:
         sys.stderr = _BoundedStringIO()
         sys.stdin = io.StringIO("1\n2\n3\ntest\n")
         sys.settrace(_tracer)
-
         exec(compiled_user, env, env)
 
         if mode == "call_function":
-            entry_point = task["entry_point"]
-            args_code = task.get("args_code")
-            args = task.get("args", ())
-            kwargs = task.get("kwargs", {})
-
-            fn = env.get(entry_point)
-            if not callable(fn):
-                return {
-                    "ok": False,
-                    "timed_out": False,
-                    "syntax_error": None,
-                    "exception_type": "NameError",
-                    "exception_msg": f"Fonksiyon bulunamadı: {entry_point}",
-                    "return_value_repr": None,
-                    "stdout_text": out_stream.getvalue(),
-                    "executed_lines": sorted(executed_lines),
-                    "line_hits": line_hits,
-                    "executed_branches": sorted(executed_branches),
-                    "branch_distances": branch_distances,
-                    "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
-                }
-
-            call_stream = _BoundedStringIO()
-            sys.stdout = call_stream
-
-            if args_code is not None:
-                eval_args = eval(args_code, env, env)
-                ret_val = fn(*eval_args)
-            else:
-                ret_val = fn(*args, **kwargs)
-
-            try:
-                ret_repr = repr(ret_val)
-            except Exception:
-                ret_repr = "<unrepresentable>"
-
-            return {
-                "ok": True,
-                "timed_out": False,
-                "syntax_error": None,
-                "exception_type": None,
-                "exception_msg": None,
-                "return_value_repr": ret_repr,
-                "stdout_text": call_stream.getvalue(),
-                "executed_lines": sorted(executed_lines),
-                "line_hits": line_hits,
-                "executed_branches": sorted(executed_branches),
-                "branch_distances": branch_distances,
-                "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
-            }
-
-        # mode == "run_tests"
-        test_code = task.get("test_code", "")
-        if test_code.strip():
-            try:
-                test_tree = ast.parse(test_code, filename=TEST_CODE_FILENAME)
-            except SyntaxError as exc:
-                return {
-                    "ok": False,
-                    "timed_out": False,
-                    "syntax_error": f"Test kodu sözdizimi hatası (Satır {exc.lineno}): {exc.msg}",
-                    "exception_type": "SyntaxError",
-                    "exception_msg": str(exc),
-                    "return_value_repr": None,
-                    "stdout_text": out_stream.getvalue(),
-                    "executed_lines": sorted(executed_lines),
-                    "line_hits": line_hits,
-                    "executed_branches": sorted(executed_branches),
-                    "branch_distances": branch_distances,
-                    "test_failures": [f"SyntaxError: {exc.msg}"],
-                    "tests_run": 0,
-                    "tests_passed": 0,
-                    "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
-                }
-
-            compiled_test = compile(test_tree, TEST_CODE_FILENAME, "exec")
-            exec(compiled_test, env, env)
-
-            test_fns = [
-                (name, obj)
-                for name, obj in list(env.items())
-                if name.startswith("test_") and callable(obj)
-            ]
-
-            failures: List[str] = []
-            passed = 0
-            for t_name, t_fn in test_fns:
-                capsys = _MiniCapsys(out_stream)
-                sig = inspect.signature(t_fn)
-                call_kwargs: Dict[str, Any] = {}
-                if "capsys" in sig.parameters:
-                    call_kwargs["capsys"] = capsys
-                try:
-                    t_fn(**call_kwargs)
-                    passed += 1
-                except BaseException as t_exc:
-                    failures.append(f"{t_name}: {type(t_exc).__name__}: {t_exc}")
-
-            if not test_fns and "check" in env and callable(env["check"]):
-                if top_level_fn_names and top_level_fn_names[-1] in env:
-                    try:
-                        env["check"](env[top_level_fn_names[-1]])
-                        test_fns.append(("check", env["check"]))
-                        passed += 1
-                    except BaseException as c_exc:
-                        test_fns.append(("check", env["check"]))
-                        failures.append(f"check: {type(c_exc).__name__}: {c_exc}")
-
-            ok = len(failures) == 0
-            return {
-                "ok": ok,
-                "timed_out": False,
-                "syntax_error": None,
-                "exception_type": "AssertionError" if failures else None,
-                "exception_msg": "; ".join(failures[:3]) if failures else None,
-                "return_value_repr": None,
-                "stdout_text": out_stream.getvalue(),
-                "executed_lines": sorted(executed_lines),
-                "line_hits": line_hits,
-                "executed_branches": sorted(executed_branches),
-                "branch_distances": branch_distances,
-                "test_failures": failures,
-                "tests_run": len(test_fns),
-                "tests_passed": passed,
-                "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
-            }
-
-        return {
-            "ok": True,
-            "timed_out": False,
-            "syntax_error": None,
-            "exception_type": None,
-            "exception_msg": None,
-            "return_value_repr": None,
-            "stdout_text": out_stream.getvalue(),
-            "executed_lines": sorted(executed_lines),
-            "line_hits": line_hits,
-            "executed_branches": sorted(executed_branches),
-            "branch_distances": branch_distances,
-            "test_failures": [],
-            "tests_run": 0,
-            "tests_passed": 0,
-            "duration_ms": round((time.perf_counter_ns() - start_ns) / 1_000_000, 3),
-        }
-
+            return _run_call_mode(
+                task, env, out_stream, executed_lines, line_hits, executed_branches, branch_distances, start_ns
+            )
+        return _run_tests_mode(
+            task.get("test_code", ""),
+            top_level_fn_names,
+            env,
+            out_stream,
+            executed_lines,
+            line_hits,
+            executed_branches,
+            branch_distances,
+            start_ns,
+        )
     except BaseException as exc:
         return {
             "ok": False,
@@ -478,9 +490,7 @@ def _execute_task_in_worker(task: Dict[str, Any]) -> Dict[str, Any]:
         }
     finally:
         sys.settrace(old_trace)
-        sys.stdout = old_stdout
-        sys.stderr = old_stderr
-        sys.stdin = old_stdin
+        sys.stdout, sys.stderr, sys.stdin = old_stdout, old_stderr, old_stdin
 
 
 def _run_pipe_worker() -> None:
@@ -491,6 +501,8 @@ def _run_pipe_worker() -> None:
     devnull_out = open(os.devnull, "w", encoding="utf-8")
     sys.stdout = devnull_out
     sys.stderr = devnull_out
+
+    comm_out.write(b"READY\n")
 
     while True:
         line = comm_in.readline()
@@ -561,6 +573,9 @@ class SandboxRunner:
                     stripped = line.strip()
                     if not stripped:
                         continue
+                    if stripped == b"READY":
+                        q_ref.put(("__READY__", None))
+                        continue
                     try:
                         item = pickle.loads(base64.b64decode(stripped))
                         q_ref.put(item)
@@ -573,6 +588,14 @@ class SandboxRunner:
 
         self._reader_thread = threading.Thread(target=_reader, daemon=True)
         self._reader_thread.start()
+
+        # Yeni alt sürecin Python import/başlatma aşamasını tamamlamasını bekle
+        try:
+            sig_id, _ = self._resp_queue.get(timeout=5.0)
+            if sig_id != "__READY__":
+                self._cleanup_worker()
+        except queue.Empty:
+            self._cleanup_worker()
 
     def _cleanup_worker(self) -> None:
         if self._proc is not None:

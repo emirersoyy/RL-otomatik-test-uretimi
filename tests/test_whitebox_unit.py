@@ -1,0 +1,393 @@
+"""Uygulama Servisleri ve API Uçları İçin White-Box Birim ve Stres Testleri (K1-7 & ORT-3).
+
+Bu test paketi, platformun tüm çekirdek katmanlarını beyaz kutu (white-box) yaklaşımıyla;
+iç karar dalları, sınır değerleri, SyntaxError toleransı, sonsuz döngü (timeout) kurtarma,
+input() ve 1/0 koruması, çift kanallı (return + capsys stdout) RL test üretimi ve AST mutasyon
+skorlaması açısından doğrular.
+"""
+
+from __future__ import annotations
+
+import openpyxl
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.models.schemas import MutationRequest, RLCoverageRequest
+from app.repositories.humaneval_repository import HumanEvalRepository
+from app.services.coverage_service import CoverageService
+from app.services.graph_service import GraphService
+from app.services.metrics_service import MetricsService
+from app.services.mutation_service import MutationService
+from app.services.rl_agent_service import ASTSignatureExtractor, RLAgentService
+from app.services.sandbox_runner import SandboxRunner, _execute_task_in_worker
+
+client = TestClient(app)
+
+
+def test_wb01_graph_service_cfg_and_ast_branches() -> None:
+    """WB-01: GraphService hem CFG hem AST modunda dallanma ve döngü düğümlerini üretmelidir."""
+    code = (
+        "def sample(items):\n"
+        '    """Docstring atlanmali."""\n'
+        "    total = 0\n"
+        "    for x in items:\n"
+        "        if x > 0:\n"
+        "            total += x\n"
+        "        else:\n"
+        "            total -= 1\n"
+        "    return total\n"
+    )
+    svc = GraphService()
+    cfg = svc.build_graph(code, "cfg")
+    ast_g = svc.build_graph(code, "ast")
+
+    assert cfg.graph_type == "cfg"
+    assert cfg.stats.branch_count >= 2
+    assert cfg.stats.cyclomatic_complexity_est >= 3
+    assert any(e.edge_type == "loop" for e in cfg.edges)
+    assert ast_g.graph_type == "ast"
+    assert ast_g.stats.node_count > cfg.stats.node_count
+
+
+def test_wb02_metrics_service_halstead_and_complexity() -> None:
+    """WB-02: MetricsService en az 16 kod metriğini ve fonksiyon karmaşıklık derecesini hesaplamalıdır."""
+    code = (
+        "def classify(a: int, b: int) -> str:\n"
+        "    if a > 10 and b > 10:\n"
+        "        return 'high'\n"
+        "    elif a == 0 or b == 0:\n"
+        "        return 'zero'\n"
+        "    return 'normal'\n"
+    )
+    resp = MetricsService().analyze_code(code)
+    assert resp.total_metrics_count >= 16
+    keys = {m.key for m in resp.metrics}
+    assert {"loc", "max_cc", "mi", "halstead_bugs", "branch_count", "param_count"}.issubset(keys)
+    assert len(resp.functions) == 1
+    assert resp.functions[0].name == "classify"
+    assert resp.functions[0].complexity >= 4
+
+
+def test_wb03_singleton_repository_and_humaneval_api() -> None:
+    """WB-03: HumanEvalRepository Singleton örneğini korumalı ve API üzerinden erişilebilmelidir."""
+    r1 = HumanEvalRepository()
+    r2 = HumanEvalRepository()
+    assert r1 is r2
+    assert len(r1.list_all()) >= 10
+
+    res = client.get("/api/story1/humaneval")
+    assert res.status_code == 200
+    assert len(res.json()) >= 10
+
+
+def test_wb04_sandbox_infinite_loop_timeout_and_auto_recovery() -> None:
+    """WB-04: Sonsuz döngü (while True) timeout ile durdurulmalı ve sonraki çağrı temiz çalışmalıdır."""
+    sbx = SandboxRunner(default_timeout_sec=0.35)
+    try:
+        inf_res, _ = sbx.run_function_call(
+            "def spin():\n    while True:\n        pass\n",
+            "spin",
+            timeout_sec=0.3,
+        )
+        assert inf_res.ok is False
+        assert inf_res.timed_out is True
+
+        # İşçi alt süreci otomatik yeniden başlamalı ve bir sonraki çağrıyı hatasız yürütmeli
+        next_res, _ = sbx.run_function_call(
+            "def add(a, b):\n    return a + b\n",
+            "add",
+            args=(7, 8),
+        )
+        assert next_res.ok is True
+        assert next_res.timed_out is False
+        assert next_res.return_value_repr == "15"
+    finally:
+        sbx.close()
+
+
+def test_wb05_sandbox_input_zerodiv_and_bounded_stdout() -> None:
+    """WB-05: input(), 1/0 ZeroDivisionError ve aşırı print() çağrıları çökmeden yönetilmelidir."""
+    sbx = SandboxRunner(default_timeout_sec=0.6)
+    try:
+        inp_res, _ = sbx.run_function_call(
+            "def read_add():\n    x = int(input('Gir: '))\n    return x + 10\n",
+            "read_add",
+        )
+        assert inp_res.ok is True
+        assert inp_res.return_value_repr == "11"
+
+        div_res, _ = sbx.run_function_call(
+            "def boom():\n    return 1 / 0\n",
+            "boom",
+        )
+        assert div_res.ok is False
+        assert div_res.exception_type == "ZeroDivisionError"
+
+        flood_res, _ = sbx.run_function_call(
+            "def flood():\n    for _ in range(5000):\n        print('A' * 50)\n",
+            "flood",
+        )
+        assert flood_res.ok is True
+        assert len(flood_res.stdout_text) <= 65536
+    finally:
+        sbx.close()
+
+
+def test_wb06_coverage_service_covered_partial_missed_and_emma_summary() -> None:
+    """WB-06: CoverageService covered, partial, missed ve non_executable satırlarını doğru ayırmalıdır."""
+    code = (
+        "def check_val(x: int) -> str:\n"
+        "    if x > 50:\n"
+        "        return 'big'\n"
+        "    return 'small'\n"
+    )
+    cov = CoverageService()
+
+    # Sadece x=80 testi: Satır 2 (if x > 50) sadece True dalına girdiği için 'partial' olmalı
+    partial_rep = cov.evaluate_code_with_tests(code, "def test_one():\n    assert check_val(80) == 'big'\n")
+    status_by_line = {item.lineno: item.status for item in partial_rep.lines}
+    assert status_by_line[1] == "non_executable"
+    assert status_by_line[2] == "partial"
+    assert status_by_line[3] == "covered"
+    assert status_by_line[4] == "missed"
+    assert partial_rep.branch_cover_rate == 50.0
+
+    # Her iki dalı da kapsayan test paketi: %100 satır ve %100 dal kapsaması
+    full_rep = cov.evaluate_code_with_tests(
+        code,
+        "def test_both():\n    assert check_val(80) == 'big'\n    assert check_val(10) == 'small'\n",
+    )
+    assert full_rep.line_cover_rate == 100.0
+    assert full_rep.branch_cover_rate == 100.0
+    assert full_rep.functions[0].line_coverage_pct == 100.0
+    assert full_rep.functions[0].branch_coverage_pct == 100.0
+
+
+def test_wb07_ast_signature_extractor_per_param_constants_and_varargs() -> None:
+    """WB-07: ASTSignatureExtractor parametre sabitlerini, *args yapısını ve kombinatorik bayrağını çıkarmalıdır."""
+    extractor = ASTSignatureExtractor()
+    sig = extractor.extract(
+        "def check(age: int, days: int) -> bool:\n"
+        "    if age > 65 and days >= 7000:\n"
+        "        return True\n"
+        "    return False\n"
+    )
+    assert sig.entry_point == "check"
+    assert 65.0 in sig.params[0].bound_numbers
+    assert 7000.0 in sig.params[1].bound_numbers
+    assert sig.has_return_value is True
+
+    var_sig = extractor.extract("def mean(*numbers: float) -> None:\n    print(sum(numbers))\n")
+    assert var_sig.params[0].is_vararg is True
+    assert var_sig.has_print_call is True
+
+    comb_sig = extractor.extract("def permutation(seq: list[int]):\n    return permutation(seq[1:])\n")
+    assert comb_sig.is_combinatorial is True
+
+
+def test_wb08_rl_agent_return_oracle_and_optimal_estimation() -> None:
+    """WB-08: RLAgentService çok dallı return fonksiyonlarında yüksek kapsama ve tahmin verisi üretmelidir."""
+    code = (
+        "def student_grade(score: float) -> str:\n"
+        "    if score > 100 or score < 0:\n"
+        "        return 'invalid'\n"
+        "    elif score >= 90:\n"
+        "        return 'AA'\n"
+        "    elif score >= 70:\n"
+        "        return 'BB'\n"
+        "    elif score >= 50:\n"
+        "        return 'CC'\n"
+        "    return 'FF'\n"
+    )
+    resp = RLAgentService().generate_tests_and_coverage(
+        RLCoverageRequest(code=code, episodes=45, steps_per_episode=8, seed=42)
+    )
+    assert resp.compilation_ok is True
+    assert resp.cover_rate == 100.0
+    assert resp.branch_cover_rate == 100.0
+    assert resp.test_count >= 5
+    assert "assert student_grade(" in resp.pytest_suite_code
+    assert resp.estimation is not None
+    assert resp.estimation.optimal_test_count >= 5
+    assert resp.estimation.mccabe_independent_paths >= 5
+
+
+def test_wb09_rl_agent_stdout_capsys_and_both_oracles() -> None:
+    """WB-09: print() kullanan fonksiyonlarda capsys tabanlı çift kanallı pytest testleri üretilmelidir."""
+    code = (
+        "def status_printer(val: int) -> None:\n"
+        "    if val % 2 == 0:\n"
+        "        print('EVEN')\n"
+        "    else:\n"
+        "        print('ODD')\n"
+    )
+    resp = RLAgentService().generate_tests_and_coverage(
+        RLCoverageRequest(code=code, episodes=25, steps_per_episode=6, seed=7)
+    )
+    assert resp.cover_rate == 100.0
+    assert resp.branch_cover_rate == 100.0
+    assert "capsys" in resp.pytest_suite_code
+    assert "captured.out ==" in resp.pytest_suite_code
+    assert all(tc.oracle_type == "stdout" for tc in resp.test_cases)
+
+
+def test_wb10_excel_dataset_row50_syntax_error_and_print_functions() -> None:
+    """WB-10: 67_Phython_Code_Small_DataSet.xlsx içindeki 50. satır SyntaxError çökmeden yakalanmalıdır."""
+    wb = openpyxl.load_workbook("67_Phython_Code_Small_DataSet.xlsx", read_only=True)
+    rows = [r[0] for r in wb.active.iter_rows(values_only=True) if r and r[0]]
+    assert len(rows) == 67
+
+    svc = RLAgentService()
+    # 50. satır (indeks 49): bozuk lower_case fonksiyonu
+    broken_resp = svc.generate_tests_and_coverage(RLCoverageRequest(code=rows[49], episodes=10))
+    assert broken_resp.compilation_ok is False
+    assert broken_resp.syntax_error is not None
+
+    # 3. satır (indeks 2): body_mass_index (None dönüp print kullanan fonksiyon)
+    bmi_resp = svc.generate_tests_and_coverage(RLCoverageRequest(code=rows[2], episodes=45))
+    assert bmi_resp.compilation_ok is True
+    assert bmi_resp.cover_rate == 100.0
+    assert "capsys" in bmi_resp.pytest_suite_code
+
+
+def test_wb11_mutation_service_killed_vs_survived_and_compilation_rate() -> None:
+    """WB-11: Güçlü test paketi yüksek Mutation Score, zayıf test paketi Survived mutant üretmelidir."""
+    code = (
+        "def bonus(salary: int, kids: int) -> int:\n"
+        "    if kids >= 3:\n"
+        "        return salary + 300\n"
+        "    return salary + 100\n"
+    )
+    mut_svc = MutationService()
+
+    weak_test = "def test_weak():\n    bonus(1000, 1)\n"  # Hiç assert yok -> mutantlar yaşamalı!
+    weak_res = mut_svc.analyze(MutationRequest(code=code, test_code=weak_test, max_mutants=15))
+    assert weak_res.compilation_rate == 100.0
+    assert weak_res.survived_mutants > 0
+    assert weak_res.mutation_score < 50.0
+
+    strong_test = (
+        "def test_high():\n    assert bonus(1000, 3) == 1300\n\n"
+        "def test_low():\n    assert bonus(1000, 2) == 1100\n"
+    )
+    strong_res = mut_svc.analyze(MutationRequest(code=code, test_code=strong_test, max_mutants=15))
+    assert strong_res.compilation_rate == 100.0
+    assert strong_res.mutation_score >= 90.0
+    assert strong_res.killed_mutants >= 1
+
+
+def test_wb12_mutation_partial_broken_tests_compilation_rate() -> None:
+    """WB-12: Yarısı hatalı olan test paketinde Compilation Rate (%) doğru oranlanmalıdır."""
+    code = "def double(x: int) -> int:\n    return x * 2\n"
+    mixed_tests = (
+        "def test_ok():\n    assert double(4) == 8\n\n"
+        "def test_bad():\n    assert undefined_symbol_xyz(4) == 8\n"
+    )
+    res = MutationService().analyze(MutationRequest(code=code, test_code=mixed_tests, max_mutants=10))
+    assert res.total_tests_count == 2
+    assert res.compiled_tests_count == 1
+    assert res.compilation_rate == 50.0
+
+
+def test_wb13_api_endpoints_story1_story2_story3_story5_end_to_end() -> None:
+    """WB-13: FastAPI US-1, US-2, US-3/4 ve US-5 uç noktaları uçtan uca uyumlu çalışmalıdır."""
+    code = (
+        "def abs_diff(a: int, b: int) -> int:\n"
+        "    if a >= b:\n"
+        "        return a - b\n"
+        "    return b - a\n"
+    )
+    assert client.post("/api/story1/graph", json={"code": code, "graph_type": "cfg"}).status_code == 200
+    assert client.post("/api/story2/metrics", json={"code": code}).status_code == 200
+
+    rl_r = client.post("/api/story3/generate-rl", json={"code": code, "episodes": 25})
+    assert rl_r.status_code == 200
+    suite = rl_r.json()["pytest_suite_code"]
+    assert rl_r.json()["cover_rate"] == 100.0
+
+    man_r = client.post("/api/story3/evaluate-manual", json={"code": code, "test_code": suite})
+    assert man_r.status_code == 200
+    assert man_r.json()["line_cover_rate"] == 100.0
+
+    mut_r = client.post("/api/story5/analyze", json={"code": code, "test_code": suite})
+    assert mut_r.status_code == 200
+    # abs_diff içinde 'a >= b' -> 'a > b' eşdeğer (equivalent) mutant olduğundan 3/4 = %75 skor beklenir
+    assert mut_r.json()["mutation_score"] >= 75.0
+
+
+def test_wb14_acceptance_stress_shield_no_crash_on_hostile_inputs() -> None:
+    """WB-14 [ORT-3]: Boş girdi, SyntaxError, while True, input() ve 1/0 API'yi asla çökertmemelidir."""
+    hostile_snippets = [
+        "   ",
+        "def syntax_err(:\n    pass",
+        "def inf_loop(x: int) -> int:\n    while True:\n        x += 1\n",
+        "def ask_user() -> str:\n    return input('Name: ')\n",
+        "def div_zero(x: int) -> float:\n    return x / 0\n",
+    ]
+    for snippet in hostile_snippets:
+        r3 = client.post(
+            "/api/story3/generate-rl",
+            json={"code": snippet, "episodes": 5, "steps_per_episode": 2, "timeout_sec": 0.25},
+        )
+        assert r3.status_code in (200, 400)
+
+        r_man = client.post(
+            "/api/story3/evaluate-manual",
+            json={"code": snippet, "test_code": "def test_x():\n    pass\n", "timeout_sec": 0.25},
+        )
+        assert r_man.status_code in (200, 400)
+
+        r5 = client.post(
+            "/api/story5/analyze",
+            json={"code": snippet, "max_mutants": 5, "timeout_sec": 0.25},
+        )
+        assert r5.status_code in (200, 400)
+
+
+def test_wb15_worker_internal_instrumentation_and_string_list_rl() -> None:
+    """WB-15: Alt süreç içi AST dal/mesafe enstrümantasyonu ve string/liste RL dalları doğrulanmalıdır."""
+    code = (
+        "def analyze_items(words, flag=True):\n"
+        "    out = []\n"
+        "    for w in words:\n"
+        "        tag = 'LONG' if len(w) >= 4 else 'SHORT'\n"
+        "        if flag and w != '':\n"
+        "            out.append(w.upper() + ':' + tag)\n"
+        "    print('COUNT', len(out))\n"
+        "    return out\n"
+    )
+    res_call = _execute_task_in_worker(
+        {
+            "mode": "call_function",
+            "code": code,
+            "entry_point": "analyze_items",
+            "args": (["elma", "su"], True),
+        }
+    )
+    assert res_call["ok"] is True
+    assert "COUNT 2" in res_call["stdout_text"]
+    assert len(res_call["executed_branches"]) >= 4
+
+    res_tests = _execute_task_in_worker(
+        {
+            "mode": "run_tests",
+            "code": code,
+            "test_code": (
+                "def test_a(capsys):\n"
+                "    r = analyze_items(['test'], True)\n"
+                "    assert r == ['TEST:LONG']\n"
+                "    assert 'COUNT 1' in capsys.readouterr().out\n"
+            ),
+        }
+    )
+    assert res_tests["ok"] is True
+    assert res_tests["tests_passed"] == 1
+
+    # Hem return hem print içeren (oracle_type='both') fonksiyon üzerinde RL üretimi
+    rl_resp = RLAgentService().generate_tests_and_coverage(
+        RLCoverageRequest(code=code, episodes=25, steps_per_episode=6, seed=11)
+    )
+    assert rl_resp.compilation_ok is True
+    assert rl_resp.cover_rate == 100.0
+    assert any(tc.oracle_type == "both" for tc in rl_resp.test_cases)
+
