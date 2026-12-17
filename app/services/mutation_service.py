@@ -170,7 +170,7 @@ class MutationService:
                 mutants=[],
             )
 
-        candidates = self._generate_mutants(tree, code, max_mutants=request.max_mutants)
+        candidates = self._generate_mutants(tree, code, max_mutants=request.effective_max_mutants())
         covered_base_lines = set(base_res.executed_lines)
         covered_base_branches = set(base_res.executed_branches)
 

@@ -1,6 +1,6 @@
 """Pydantic şemaları (N-Katmanlı Mimari - Model Katmanı)."""
 
-from typing import List, Literal, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 from pydantic import BaseModel, Field
 
 
@@ -19,9 +19,29 @@ class GraphRequest(BaseModel):
     """Graph oluşturma isteği."""
 
     code: str = Field(..., min_length=1, description="Analiz edilecek Python kaynak kodu")
-    graph_type: Literal["cfg", "ast"] = Field(
-        default="cfg", description="Graph tipi: cfg (Kontrol Akış) veya ast (Sözdizimi Ağacı)"
+    graph_type: Literal["cfg", "ast", "call"] = Field(
+        default="cfg",
+        description="Graph tipi: cfg (Kontrol Akış), ast (Sözdizimi Ağacı) veya call (Çağrı Grafiği)",
     )
+
+
+class DatasetProblem(BaseModel):
+    """4 veri setinden (HumanEval, Small67, TestGenEvalLite, TestGenEval) tekil problem."""
+
+    dataset: str
+    task_id: str
+    entry_point: str
+    full_code: str
+    test: str = ""
+    source_row: Optional[int] = None
+
+
+class DatasetSummary(BaseModel):
+    """Veri seti özet bilgisi."""
+
+    name: str
+    role: str
+    count: int
 
 
 class GraphNode(BaseModel):
@@ -223,6 +243,20 @@ class RLCoverageRequest(BaseModel):
     epsilon_decay: float = Field(default=0.94, gt=0.0, le=1.0)
     seed: int = Field(default=42)
     timeout_sec: float = Field(default=0.8, gt=0.05, le=5.0)
+    profile: Literal["standard", "fast_batch"] = Field(
+        default="standard",
+        description="standard veya US-6 toplu koşum için fast_batch (episodes<=20)",
+    )
+    calibration_source: str = Field(
+        default="TestGenEvalLite",
+        description="RL ödül fonksiyonu kalibrasyon veri seti (data leakage önleme)",
+    )
+    reward_coverage_weight: float = Field(default=1.0, gt=0.0, le=10.0)
+    reward_approach_weight: float = Field(default=0.25, ge=0.0, le=5.0)
+
+    def effective_episodes(self) -> int:
+        """fast_batch profilinde HTTP zaman aşımını önlemek için episode sayısını 20 ile sınırlar."""
+        return min(self.episodes, 20) if self.profile == "fast_batch" else self.episodes
 
 
 class RLCoverageResponse(BaseModel):
@@ -270,6 +304,14 @@ class MutationRequest(BaseModel):
     )
     max_mutants: int = Field(default=30, ge=1, le=150)
     timeout_sec: float = Field(default=0.8, gt=0.05, le=5.0)
+    profile: Literal["standard", "fast_batch"] = Field(
+        default="standard",
+        description="standard veya US-6 toplu koşum için fast_batch (max_mutants<=12)",
+    )
+
+    def effective_max_mutants(self) -> int:
+        """fast_batch profilinde mutant sayısını 12 ile sınırlar."""
+        return min(self.max_mutants, 12) if self.profile == "fast_batch" else self.max_mutants
 
 
 class MutationResponse(BaseModel):
@@ -290,4 +332,84 @@ class MutationResponse(BaseModel):
     total_analysis_time_ms: float = 0.0
     used_test_code: str = ""
     mutants: List[MutantResultItem] = Field(default_factory=list)
+
+
+# ============================================================================
+# US-6 (K2-5) Data-Leakage-Free Toplu Test & Raporlama DTO Şemaları
+# ============================================================================
+
+
+class BatchRunRequest(BaseModel):
+    """US-6 3 aşamalı data-leakage-free toplu test isteği."""
+
+    datasets: List[str] = Field(
+        default_factory=lambda: [
+            "TestGenEvalLite",
+            "TestGenEval",
+            "HumanEval",
+            "67_Phython_Code_Small",
+        ]
+    )
+    limit_per_dataset: int = Field(default=4, ge=1, le=100)
+    profile: Literal["fast_batch", "standard"] = "fast_batch"
+    episodes: int = Field(default=20, ge=5, le=200)
+    max_mutants: int = Field(default=12, ge=1, le=100)
+    include_mutation: bool = True
+
+
+class BatchProblemResult(BaseModel):
+    """Toplu testte tek bir problemin ölçüm sonucu."""
+
+    dataset: str
+    phase: Literal["calibration", "main_experiment", "external_test"]
+    task_id: str
+    entry_point: str
+    compilation_ok: bool
+    line_cover_rate: float = 0.0
+    branch_cover_rate: float = 0.0
+    test_count: int = 0
+    mutation_score: float = 0.0
+    execution_time_ms: float = 0.0
+    error: Optional[str] = None
+
+
+class DatasetBatchSummary(BaseModel):
+    """Veri seti bazlı özet karşılaştırma satırı."""
+
+    dataset: str
+    role: str
+    phase: Literal["calibration", "main_experiment", "external_test"]
+    total_problems: int
+    compiled_count: int
+    compilation_rate: float
+    avg_line_cover_rate: float
+    avg_branch_cover_rate: float
+    avg_test_count: float
+    avg_mutation_score: float
+    total_execution_time_ms: float
+
+
+class BatchRunResponse(BaseModel):
+    """US-6 toplu test ve raporlama yanıtı."""
+
+    batch_id: str
+    protocol: str
+    calibration_params: Dict[str, Any] = Field(default_factory=dict)
+    summaries: List[DatasetBatchSummary] = Field(default_factory=list)
+    results: List[BatchProblemResult] = Field(default_factory=list)
+    total_duration_ms: float = 0.0
+
+
+class BatchJobStatus(BaseModel):
+    """Asenkron toplu test ilerleme durumu."""
+
+    job_id: str
+    status: Literal["running", "completed", "failed"]
+    completed_items: int
+    total_items: int
+    progress_pct: float
+    current_dataset: str = ""
+    current_task_id: str = ""
+    error: Optional[str] = None
+    result: Optional[BatchRunResponse] = None
 

@@ -12,6 +12,7 @@ from app.routers.story1_router import router as story1_router
 from app.routers.story2_router import router as story2_router
 from app.routers.story3_4_router import router as story3_4_router
 from app.routers.story5_router import router as story5_router
+from app.routers.story6_router import router as story6_router
 from app.services.sandbox_runner import SandboxRunner
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -37,6 +38,7 @@ app.include_router(story1_router)
 app.include_router(story2_router)
 app.include_router(story3_4_router)
 app.include_router(story5_router)
+app.include_router(story6_router)
 
 
 @app.exception_handler(Exception)
