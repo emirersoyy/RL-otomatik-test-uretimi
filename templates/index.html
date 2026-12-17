@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RL TestCase Studio | Yazılım Sınama Proje I</title>
-    <link rel="stylesheet" href="/static/css/style.css" />
+    <link rel="stylesheet" href="/static/css/style.css?v=3" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
 </head>
 <body>
@@ -28,11 +28,11 @@
                     <span class="badge-num">US-2</span>
                     <span>Kod Metrikleri (16)</span>
                 </button>
-                <button class="nav-item disabled" data-tab="story3" title="Sonraki adımda eklenecek">
+                <button class="nav-item" data-tab="story3">
                     <span class="badge-num">US-3/4</span>
                     <span>RL Cover Rate &amp; Testler</span>
                 </button>
-                <button class="nav-item disabled" data-tab="story5" title="Sonraki adımda eklenecek">
+                <button class="nav-item" data-tab="story5">
                     <span class="badge-num">US-5</span>
                     <span>Mutation &amp; Süre</span>
                 </button>
@@ -206,9 +206,242 @@
                     </div>
                 </div>
             </section>
+
+            <!-- User Story 3 & 4: RL Cover Rate & Test Üretimi -->
+            <section id="story3-panel" class="workspace-grid hidden">
+                <div class="card code-panel">
+                    <div class="card-header">
+                        <h3>1. Kaynak Kod &amp; RL Ayarları</h3>
+                        <span class="pill">Tabular Q-Learning</span>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="rlProblemSelect">HumanEval Veri Setinden Seç</label>
+                        <select id="rlProblemSelect"></select>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="rlModeSelect">Çalışma Modu</label>
+                        <select id="rlModeSelect">
+                            <option value="rl" selected>RL Otomatik Test Üretimi (Q-Learning)</option>
+                            <option value="manual">Manuel Test Kodu ile Cover Rate Hesabı</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="rlCodeEditor">Python Kaynak Kodu</label>
+                        <textarea id="rlCodeEditor" spellcheck="false" rows="12" placeholder="Test edilecek Python kodunu girin..."></textarea>
+                    </div>
+
+                    <div id="rlParamsGroup" class="controls-row-3">
+                        <div class="control-group">
+                            <label for="rlEpisodes">Episode</label>
+                            <input type="number" id="rlEpisodes" value="60" min="5" max="500" />
+                        </div>
+                        <div class="control-group">
+                            <label for="rlSteps">Adım / Ep.</label>
+                            <input type="number" id="rlSteps" value="8" min="1" max="50" />
+                        </div>
+                        <div class="control-group">
+                            <label for="rlEntryPoint">Entry Point</label>
+                            <input type="text" id="rlEntryPoint" placeholder="Otomatik" />
+                        </div>
+                    </div>
+
+                    <div id="manualTestGroup" class="form-row hidden">
+                        <label for="rlTestCodeEditor">Test Kodu (Pytest / Assert)</label>
+                        <textarea id="rlTestCodeEditor" spellcheck="false" rows="7" placeholder="def test_ornek():&#10;    assert ..."></textarea>
+                    </div>
+
+                    <div class="actions-center gap-sm">
+                        <button id="runRlBtn" class="btn btn-primary">RL ile Test Üret &amp; Cover Rate Hesapla</button>
+                        <button id="exportPytestBtn" class="btn btn-secondary">Pytest (.py) İndir</button>
+                    </div>
+
+                    <div id="rlErrorBanner" class="error-banner hidden"></div>
+                </div>
+
+                <div class="card rl-results-panel">
+                    <div class="card-header">
+                        <h3>2. Cover Rate, Test Sayısı &amp; RL Analizi</h3>
+                        <span id="rlStatusBadge" class="pill">Hazır</span>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Line Cover Rate</span>
+                            <strong id="rlLineCov">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Branch Cover Rate</span>
+                            <strong id="rlBranchCov">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Test Sayısı</span>
+                            <strong id="rlTestCount">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">RL Lift (vs Random)</span>
+                            <strong id="rlLift">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Süre (ms)</span>
+                            <strong id="rlTimeMs">-</strong>
+                        </div>
+                    </div>
+
+                    <div class="sub-block">
+                        <div class="sub-header">
+                            <h4>Satır Bazlı Coverage Haritası (Emma / ReSharper Tarzı)</h4>
+                            <div class="legend-bar">
+                                <span class="legend-item"><i class="dot entry"></i> Kapsandı</span>
+                                <span class="legend-item"><i class="dot branch"></i> Kısmi</span>
+                                <span class="legend-item"><i class="dot exit"></i> Kapsanmadı</span>
+                            </div>
+                        </div>
+                        <div id="coverageLinesView" class="coverage-lines-box">
+                            <div class="muted-cell" style="padding: 16px;">Henüz analiz çalıştırılmadı.</div>
+                        </div>
+                    </div>
+
+                    <div id="rlCurveBlock" class="sub-block">
+                        <div class="sub-header">
+                            <h4>RL Öğrenme Eğrisi (Episode Bazlı Cover Rate)</h4>
+                            <span class="muted-text" id="rlCurveLegend">Mavi: Line % • Yeşil: Branch %</span>
+                        </div>
+                        <div id="rlCurveContainer" class="curve-box">
+                            <div class="muted-cell" style="padding: 16px;">RL çalıştırıldığında öğrenme eğrisi burada çizilir.</div>
+                        </div>
+                    </div>
+
+                    <div id="rlEstimationBox" class="estimation-card hidden"></div>
+
+                    <div class="sub-block">
+                        <div class="sub-header">
+                            <h4>Fonksiyon Bazlı Kapsama Özeti</h4>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Fonksiyon</th>
+                                        <th>Satırlar</th>
+                                        <th>Kapsanan / Toplam</th>
+                                        <th>Line %</th>
+                                        <th>Branch %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="coverageFunctionsBody">
+                                    <tr><td colspan="5" class="muted-cell">Henüz analiz yapılmadı.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="rlPytestBlock" class="sub-block">
+                        <div class="sub-header">
+                            <h4>Üretilen Pytest Test Paketi</h4>
+                            <button id="copyPytestBtn" class="btn btn-sm btn-secondary">Kodu Kopyala</button>
+                        </div>
+                        <pre id="rlPytestCode" class="code-output">Henüz test üretilmedi.</pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- User Story 5: Mutation Score, Execution Time & Compilation Rate -->
+            <section id="story5-panel" class="workspace-grid hidden">
+                <div class="card code-panel">
+                    <div class="card-header">
+                        <h3>1. Mutasyon Testi Girdileri</h3>
+                        <span class="pill">AST Mutant Motoru</span>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="mutProblemSelect">HumanEval Veri Setinden Seç</label>
+                        <select id="mutProblemSelect"></select>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="mutCodeEditor">Python Kaynak Kodu</label>
+                        <textarea id="mutCodeEditor" spellcheck="false" rows="11" placeholder="Mutasyona uğratılacak Python kodunu girin..."></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="sub-header">
+                            <label for="mutTestCodeEditor">Test Kodu (Boşsa RL otomatik üretir)</label>
+                            <button id="useRlTestsBtn" class="btn btn-sm btn-secondary">US-3 Testlerini Al</button>
+                        </div>
+                        <textarea id="mutTestCodeEditor" spellcheck="false" rows="7" placeholder="Boş bırakırsanız RL ajanı otomatik pytest üretip mutasyon testi yapar..."></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="mutMaxMutants">Maksimum Mutant Sayısı</label>
+                        <input type="number" id="mutMaxMutants" value="30" min="1" max="150" />
+                    </div>
+
+                    <div class="actions-center">
+                        <button id="runMutationBtn" class="btn btn-primary">Mutasyon Analizini Başlat</button>
+                    </div>
+
+                    <div id="mutErrorBanner" class="error-banner hidden"></div>
+                </div>
+
+                <div class="card mut-results-panel">
+                    <div class="card-header">
+                        <h3>2. Mutation Score, Süre &amp; Compilation Rate</h3>
+                        <span id="mutStatusBadge" class="pill">Hazır</span>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Mutation Score</span>
+                            <strong id="mutScore">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Compilation Rate</span>
+                            <strong id="mutCompRate">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Test Exec. Time</span>
+                            <strong id="mutExecTime">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Killed / Toplam</span>
+                            <strong id="mutKilledRatio">-</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Eşdeğer İpucu</span>
+                            <strong id="mutEquivHints">-</strong>
+                        </div>
+                    </div>
+
+                    <div class="sub-block">
+                        <div class="sub-header">
+                            <h4>AST Mutant Sonuç Tablosu</h4>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Operatör</th>
+                                        <th>Satır</th>
+                                        <th>Orijinal → Mutasyon</th>
+                                        <th>Durum</th>
+                                        <th>Süre (ms)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="mutantsTableBody">
+                                    <tr><td colspan="6" class="muted-cell">Henüz mutasyon analizi yapılmadı.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 
-    <script src="/static/js/app.js"></script>
+    <script src="/static/js/app.js?v=4"></script>
 </body>
 </html>
