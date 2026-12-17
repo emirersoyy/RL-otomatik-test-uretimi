@@ -12,12 +12,14 @@ class GraphService:
     """AST ve NetworkX kullanarak kodun graph temsilini oluşturur."""
 
     def build_graph(self, code: str, graph_type: str = "cfg") -> GraphResponse:
-        """Verilen Python kodundan CFG veya AST graph'ı üretir."""
+        """Verilen Python kodundan CFG, AST veya Call Graph üretir."""
         tree = ast.parse(code)
         lines = code.splitlines()
 
         if graph_type == "ast":
             nx_graph, nodes, edges = self._build_ast_graph(tree, lines)
+        elif graph_type == "call":
+            nx_graph, nodes, edges = self._build_call_graph(tree, lines)
         else:
             nx_graph, nodes, edges = self._build_cfg_graph(tree, lines)
 
@@ -304,3 +306,127 @@ class GraphService:
             max_depth=max_depth,
             branch_count=branch_count,
         )
+
+    def _build_call_graph(
+        self, tree: ast.AST, lines: List[str]
+    ) -> Tuple[nx.DiGraph, List[GraphNode], List[GraphEdge]]:
+        """Tanımlı fonksiyonlar ve çağrı (Call) ilişkilerinden Call Graph oluşturur."""
+        graph = nx.DiGraph()
+        nodes: List[GraphNode] = []
+        edges: List[GraphEdge] = []
+        node_map: dict[str, str] = {}
+        edge_seen: set[tuple[str, str, str]] = set()
+
+        def ensure_node(
+            key: str,
+            label: str,
+            node_type: str,
+            lineno: Optional[int],
+            category: str,
+        ) -> str:
+            if key in node_map:
+                return node_map[key]
+            nid = f"call_{len(nodes) + 1}"
+            node_map[key] = nid
+            nodes.append(
+                GraphNode(
+                    id=nid,
+                    label=label,
+                    node_type=node_type,
+                    lineno=lineno,
+                    code_snippet=self._get_line_snippet(lines, lineno),
+                    category=category,
+                )
+            )
+            graph.add_node(nid)
+            return nid
+
+        def add_call_edge(src: str, dst: str, label: str, edge_type: str) -> None:
+            sig = (src, dst, label)
+            if sig in edge_seen:
+                return
+            edge_seen.add(sig)
+            edges.append(
+                GraphEdge(
+                    id=f"ce_{len(edges) + 1}",
+                    source=src,
+                    target=dst,
+                    label=label,
+                    edge_type=edge_type,
+                )
+            )
+            graph.add_edge(src, dst)
+
+        def call_name(func_node: ast.AST) -> str:
+            if isinstance(func_node, ast.Name):
+                return func_node.id
+            if isinstance(func_node, ast.Attribute):
+                owner = call_name(func_node.value)
+                return f"{owner}.{func_node.attr}" if owner else func_node.attr
+            return "callable"
+
+        defined_funcs: dict[str, ast.AST] = {}
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                defined_funcs[node.name] = node
+                ensure_node(
+                    f"fn:{node.name}",
+                    f"def {node.name}()",
+                    type(node).__name__,
+                    getattr(node, "lineno", None),
+                    "entry",
+                )
+
+        if not defined_funcs:
+            ensure_node("mod:<module>", "<module>", "Module", 1, "entry")
+
+        def walk_calls(node: ast.AST, current_fn: str) -> None:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                fn_key = f"fn:{node.name}"
+                for child in node.body:
+                    walk_calls(child, fn_key)
+                return
+
+            if isinstance(node, ast.Call):
+                callee = call_name(node.func)
+                if callee in defined_funcs:
+                    dst_id = ensure_node(
+                        f"fn:{callee}",
+                        f"def {callee}()",
+                        "FunctionDef",
+                        getattr(defined_funcs[callee], "lineno", None),
+                        "entry",
+                    )
+                    src_id = node_map[current_fn]
+                    is_self = current_fn == f"fn:{callee}"
+                    add_call_edge(
+                        src_id,
+                        dst_id,
+                        "özyineleme" if is_self else "çağırır",
+                        "loop" if is_self else "true",
+                    )
+                else:
+                    dst_id = ensure_node(
+                        f"ext:{callee}",
+                        f"{callee}()",
+                        "ExternalCall",
+                        getattr(node, "lineno", None),
+                        "op",
+                    )
+                    add_call_edge(node_map[current_fn], dst_id, "calls", "normal")
+
+            for child in ast.iter_child_nodes(node):
+                walk_calls(child, current_fn)
+
+        root_key = "mod:<module>"
+        if defined_funcs:
+            for top in tree.body:
+                if isinstance(top, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    walk_calls(top, f"fn:{top.name}")
+                else:
+                    ensure_node(root_key, "<module>", "Module", 1, "entry")
+                    walk_calls(top, root_key)
+        else:
+            walk_calls(tree, root_key)
+
+        return graph, nodes, edges
