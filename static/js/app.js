@@ -679,4 +679,80 @@ copyPytestBtn.addEventListener("click", async () => {
     }, 1500);
 });
 
+// ============================================================================
+// User Story 5: Mutation Score, Test Execution Time & Compilation Rate
+// ============================================================================
+
+useRlTestsBtn.addEventListener("click", () => {
+    if (lastGeneratedPytestSuite) {
+        mutTestCodeEditor.value = lastGeneratedPytestSuite;
+    } else if (rlTestCodeEditor.value.trim()) {
+        mutTestCodeEditor.value = rlTestCodeEditor.value;
+    }
+});
+
+async function runStory5() {
+    mutErrorBanner.classList.add("hidden");
+    runMutationBtn.disabled = true;
+    mutStatusBadge.textContent = "Mutantlar test ediliyor...";
+
+    try {
+        const res = await fetch("/api/story5/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                code: mutCodeEditor.value,
+                test_code: mutTestCodeEditor.value.trim() || null,
+                max_mutants: Number(mutMaxMutants.value) || 30,
+            }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.detail || "Mutasyon analizi başarısız.");
+        }
+        if (!data.compilation_ok) {
+            throw new Error(data.syntax_error || "Kod derlenemedi.");
+        }
+
+        mutScore.textContent = `%${data.mutation_score}`;
+        mutCompRate.textContent = `%${data.compilation_rate}`;
+        mutExecTime.textContent = `${data.test_execution_time_ms} ms`;
+        mutKilledRatio.textContent = `${data.killed_mutants} / ${data.total_mutants}`;
+        mutEquivHints.textContent = `${data.equivalent_mutant_hints}`;
+        mutStatusBadge.textContent = `Toplam ${data.total_analysis_time_ms} ms`;
+
+        if (!mutTestCodeEditor.value.trim() && data.used_test_code) {
+            mutTestCodeEditor.value = data.used_test_code;
+        }
+
+        if (!data.mutants || data.mutants.length === 0) {
+            mutantsTableBody.innerHTML = '<tr><td colspan="6" class="muted-cell">Mutant üretilemedi.</td></tr>';
+        } else {
+            mutantsTableBody.innerHTML = data.mutants
+                .map((m) => {
+                    const eqBadge = m.is_equivalent_hint ? '<span class="equiv-tag">Eşdeğer?</span>' : "";
+                    return `
+                        <tr>
+                            <td><code>${escapeHtml(m.mutant_id)}</code></td>
+                            <td>${escapeHtml(m.operator)}</td>
+                            <td>${m.lineno}</td>
+                            <td><code>${escapeHtml(m.original_code)}</code> → <code>${escapeHtml(m.mutated_code)}</code></td>
+                            <td><span class="status-pill ${m.status}">${m.status}</span>${eqBadge}</td>
+                            <td>${m.duration_ms}</td>
+                        </tr>
+                    `;
+                })
+                .join("");
+        }
+    } catch (err) {
+        mutErrorBanner.textContent = err.message;
+        mutErrorBanner.classList.remove("hidden");
+        mutStatusBadge.textContent = "Hata";
+    } finally {
+        runMutationBtn.disabled = false;
+    }
+}
+
+runMutationBtn.addEventListener("click", runStory5);
+
 loadHumanEvalProblems();
