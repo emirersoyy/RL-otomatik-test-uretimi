@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RL TestCase Studio | Yazılım Sınama Proje I</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=3" />
+    <link rel="stylesheet" href="/static/css/style.css?v=5" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
 </head>
 <body>
@@ -36,7 +36,7 @@
                     <span class="badge-num">US-5</span>
                     <span>Mutation &amp; Süre</span>
                 </button>
-                <button class="nav-item disabled" data-tab="story6" title="Sonraki adımda eklenecek">
+                <button class="nav-item" data-tab="story6">
                     <span class="badge-num">US-6</span>
                     <span>Toplu Test &amp; Rapor</span>
                 </button>
@@ -85,6 +85,7 @@
                             <select id="graphTypeSelect">
                                 <option value="cfg" selected>CFG (Kontrol Akış Grafiği)</option>
                                 <option value="ast">AST (Soyut Sözdizimi Ağacı)</option>
+                                <option value="call">Call Graph (Çağrı Grafiği)</option>
                             </select>
                         </div>
                         <div class="control-group">
@@ -439,9 +440,120 @@
                     </div>
                 </div>
             </section>
+
+            <!-- User Story 6: 4 Veri Seti Data-Leakage-Free Toplu Test & Raporlama -->
+            <section id="story6-panel" class="workspace-grid hidden">
+                <div class="card code-panel">
+                    <div class="card-header">
+                        <h3>1. Veri Setleri &amp; Data-Leakage Protokolü</h3>
+                        <span class="pill">3 Aşamalı</span>
+                    </div>
+
+                    <div class="form-row">
+                        <label>Veri Seti Seçimi</label>
+                        <div id="batchDatasetList" class="dataset-checklist"></div>
+                    </div>
+
+                    <div class="controls-row-3">
+                        <div class="control-group">
+                            <label for="batchLimit">Limit / Veri Seti</label>
+                            <input type="number" id="batchLimit" value="4" min="1" max="100" />
+                        </div>
+                        <div class="control-group">
+                            <label for="batchProfile">Profil</label>
+                            <select id="batchProfile">
+                                <option value="fast_batch" selected>Hızlı (20 Ep / 12 Mut)</option>
+                                <option value="standard">Standart (60 Ep / 30 Mut)</option>
+                            </select>
+                        </div>
+                        <div class="control-group">
+                            <label for="batchIncludeMut">Mutasyon</label>
+                            <select id="batchIncludeMut">
+                                <option value="true" selected>Dahil</option>
+                                <option value="false">Hariç (Hızlı)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="actions-center">
+                        <button id="runBatchBtn" class="btn btn-primary">Toplu Testi Başlat</button>
+                    </div>
+
+                    <div id="batchProgressWrap" class="progress-wrap hidden">
+                        <div class="progress-bar"><div id="batchProgressFill" class="progress-fill" style="width: 0%;"></div></div>
+                        <div id="batchProgressText" class="muted-text">Hazırlanıyor...</div>
+                    </div>
+
+                    <div id="batchErrorBanner" class="error-banner hidden"></div>
+                </div>
+
+                <div class="card batch-results-panel">
+                    <div class="card-header">
+                        <h3>2. Veri Seti Bazlı Karşılaştırma &amp; Raporlama</h3>
+                        <div class="gap-sm" style="display:flex;">
+                            <button id="exportCsvBtn" class="btn btn-sm btn-secondary" disabled>CSV İndir</button>
+                            <button id="exportJsonBtn" class="btn btn-sm btn-secondary" disabled>JSON İndir</button>
+                            <button id="exportHtmlBtn" class="btn btn-sm btn-secondary" disabled>HTML Rapor</button>
+                        </div>
+                    </div>
+
+                    <div id="batchProtocolBox" class="estimation-card hidden"></div>
+
+                    <div class="sub-block">
+                        <div class="sub-header">
+                            <h4>Veri Seti Bazlı Özet Karşılaştırma Tablosu</h4>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Veri Seti</th>
+                                        <th>Aşama</th>
+                                        <th>Derlenme</th>
+                                        <th>Ort. Line %</th>
+                                        <th>Ort. Branch %</th>
+                                        <th>Ort. Test</th>
+                                        <th>Ort. Mutation %</th>
+                                        <th>Süre (ms)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="batchSummaryBody">
+                                    <tr><td colspan="8" class="muted-cell">Henüz toplu test çalıştırılmadı.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="sub-block">
+                        <div class="sub-header">
+                            <h4>Problem Bazlı Detay Sonuçları</h4>
+                        </div>
+                        <div class="table-wrap" style="max-height: 280px; overflow-y: auto;">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Veri Seti</th>
+                                        <th>Task ID</th>
+                                        <th>Fonksiyon</th>
+                                        <th>Derlenme</th>
+                                        <th>Line %</th>
+                                        <th>Branch %</th>
+                                        <th>Test</th>
+                                        <th>Mutation %</th>
+                                        <th>Süre (ms)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="batchDetailsBody">
+                                    <tr><td colspan="9" class="muted-cell">Detaylar burada listelenecek.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 
-    <script src="/static/js/app.js?v=4"></script>
+    <script src="/static/js/app.js?v=6"></script>
 </body>
 </html>

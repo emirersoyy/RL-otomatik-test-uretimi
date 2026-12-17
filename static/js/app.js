@@ -15,6 +15,7 @@ const story1Panel = document.getElementById("story1-panel");
 const story2Panel = document.getElementById("story2-panel");
 const story3Panel = document.getElementById("story3-panel");
 const story5Panel = document.getElementById("story5-panel");
+const story6Panel = document.getElementById("story6-panel");
 const navItems = document.querySelectorAll(".nav-item");
 
 const metricsProblemSelect = document.getElementById("metricsProblemSelect");
@@ -71,6 +72,24 @@ const mutantsTableBody = document.getElementById("mutantsTableBody");
 
 let lastGeneratedPytestSuite = "";
 let lastMutProblemId = "";
+let lastBatchId = "";
+
+// US-6 Elemanları
+const batchDatasetList = document.getElementById("batchDatasetList");
+const batchLimit = document.getElementById("batchLimit");
+const batchProfile = document.getElementById("batchProfile");
+const batchIncludeMut = document.getElementById("batchIncludeMut");
+const runBatchBtn = document.getElementById("runBatchBtn");
+const batchProgressWrap = document.getElementById("batchProgressWrap");
+const batchProgressFill = document.getElementById("batchProgressFill");
+const batchProgressText = document.getElementById("batchProgressText");
+const batchErrorBanner = document.getElementById("batchErrorBanner");
+const batchProtocolBox = document.getElementById("batchProtocolBox");
+const batchSummaryBody = document.getElementById("batchSummaryBody");
+const batchDetailsBody = document.getElementById("batchDetailsBody");
+const exportCsvBtn = document.getElementById("exportCsvBtn");
+const exportJsonBtn = document.getElementById("exportJsonBtn");
+const exportHtmlBtn = document.getElementById("exportHtmlBtn");
 
 const statNodes = document.getElementById("statNodes");
 const statEdges = document.getElementById("statEdges");
@@ -363,6 +382,10 @@ const TAB_META = {
         title: "User Story 5: Mutation Score, Test Execution Time & Compilation Rate",
         subtitle: "AST tabanlı mutantlar oluşturarak test paketinizin hata yakalama gücünü, çalışma süresini ve derlenme oranını ölçün.",
     },
+    story6: {
+        title: "User Story 6: 4 Veri Setiyle Data-Leakage'siz Toplu Test & Raporlama",
+        subtitle: "TestGenEvalLite kalibrasyonu, TestGenEval ana deneyi ve HumanEval / Small67 dış testlerini veri sızıntısı olmadan çalıştırın.",
+    },
 };
 
 navItems.forEach((btn) => {
@@ -376,6 +399,7 @@ navItems.forEach((btn) => {
         story2Panel.classList.toggle("hidden", tab !== "story2");
         story3Panel.classList.toggle("hidden", tab !== "story3");
         story5Panel.classList.toggle("hidden", tab !== "story5");
+        story6Panel.classList.toggle("hidden", tab !== "story6");
 
         if (TAB_META[tab]) {
             topbarTitle.textContent = TAB_META[tab].title;
@@ -390,6 +414,8 @@ navItems.forEach((btn) => {
             rlCodeEditor.value = codeEditor.value;
         } else if (tab === "story5" && !mutCodeEditor.value.trim() && codeEditor.value.trim()) {
             mutCodeEditor.value = codeEditor.value;
+        } else if (tab === "story6") {
+            loadStory6Datasets();
         }
     });
 });
@@ -754,5 +780,147 @@ async function runStory5() {
 }
 
 runMutationBtn.addEventListener("click", runStory5);
+
+// ============================================================================
+// User Story 6: 4 Veri Setiyle Data-Leakage-Free Toplu Test & Raporlama
+// ============================================================================
+
+async function loadStory6Datasets() {
+    if (batchDatasetList.children.length > 0) return;
+    const res = await fetch("/api/story6/datasets");
+    const datasets = await res.json();
+    batchDatasetList.innerHTML = datasets
+        .map(
+            (ds) => `
+            <div class="dataset-item">
+                <label>
+                    <input type="checkbox" class="batch-ds-cb" value="${escapeHtml(ds.name)}" />
+                    <span>${escapeHtml(ds.name)}</span>
+                </label>
+                <span class="cat-badge">${escapeHtml(ds.role)} (${ds.count})</span>
+            </div>`
+        )
+        .join("");
+}
+
+function renderBatchResponse(data) {
+    lastBatchId = data.batch_id;
+    exportCsvBtn.disabled = false;
+    exportJsonBtn.disabled = false;
+    exportHtmlBtn.disabled = false;
+
+    batchProtocolBox.classList.remove("hidden");
+    batchProtocolBox.innerHTML = `
+        <div><strong>Protokol:</strong> ${escapeHtml(data.protocol)}</div>
+        <div class="muted-text">Rapor ID: <code>${escapeHtml(data.batch_id)}</code> • Toplam Süre: <strong>${data.total_duration_ms} ms</strong></div>
+    `;
+
+    batchSummaryBody.innerHTML = (data.summaries || [])
+        .map(
+            (s) => `
+            <tr>
+                <td><strong>${escapeHtml(s.dataset)}</strong></td>
+                <td><span class="cat-badge">${escapeHtml(s.phase)}</span></td>
+                <td>${s.compiled_count}/${s.total_problems} (%${s.compilation_rate})</td>
+                <td><strong>%${s.avg_line_cover_rate}</strong></td>
+                <td>%${s.avg_branch_cover_rate}</td>
+                <td>${s.avg_test_count}</td>
+                <td><strong>%${s.avg_mutation_score}</strong></td>
+                <td>${s.total_execution_time_ms}</td>
+            </tr>`
+        )
+        .join("");
+
+    batchDetailsBody.innerHTML = (data.results || [])
+        .map(
+            (r) => `
+            <tr>
+                <td>${escapeHtml(r.dataset)}</td>
+                <td><code>${escapeHtml(r.task_id)}</code></td>
+                <td><code>${escapeHtml(r.entry_point)}()</code></td>
+                <td><span class="status-pill ${r.compilation_ok ? "killed" : "survived"}">${r.compilation_ok ? "OK" : "HATA"}</span></td>
+                <td>%${r.line_cover_rate}</td>
+                <td>%${r.branch_cover_rate}</td>
+                <td>${r.test_count}</td>
+                <td>%${r.mutation_score}</td>
+                <td>${r.execution_time_ms}</td>
+            </tr>`
+        )
+        .join("");
+}
+
+async function runStory6Batch() {
+    batchErrorBanner.classList.add("hidden");
+    const selected = Array.from(document.querySelectorAll(".batch-ds-cb:checked")).map((c) => c.value);
+    if (selected.length === 0) {
+        batchErrorBanner.textContent = "En az bir veri seti seçmelisiniz.";
+        batchErrorBanner.classList.remove("hidden");
+        return;
+    }
+
+    runBatchBtn.disabled = true;
+    batchProgressWrap.classList.remove("hidden");
+    batchProgressFill.style.width = "0%";
+    batchProgressText.textContent = "Toplu test başlatılıyor...";
+
+    try {
+        const res = await fetch("/api/story6/run-batch-async", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                datasets: selected,
+                limit_per_dataset: Number(batchLimit.value) || 4,
+                profile: batchProfile.value,
+                include_mutation: batchIncludeMut.value === "true",
+            }),
+        });
+        const job = await res.json();
+        if (!res.ok) {
+            throw new Error(job.detail || "Toplu test başlatılamadı.");
+        }
+
+        const poll = async () => {
+            const jr = await fetch(`/api/story6/jobs/${job.job_id}`);
+            const status = await jr.json();
+            batchProgressFill.style.width = `${status.progress_pct}%`;
+            batchProgressText.textContent =
+                status.status === "running"
+                    ? `${status.completed_items} / ${status.total_items} (${status.current_dataset} • ${status.current_task_id})`
+                    : `Tamamlandı (${status.total_items} / ${status.total_items})`;
+
+            if (status.status === "completed" && status.result) {
+                renderBatchResponse(status.result);
+                runBatchBtn.disabled = false;
+                return;
+            }
+            if (status.status === "failed") {
+                throw new Error(status.error || "Toplu test başarısız oldu.");
+            }
+            setTimeout(() => {
+                poll().catch((err) => {
+                    batchErrorBanner.textContent = err.message;
+                    batchErrorBanner.classList.remove("hidden");
+                    runBatchBtn.disabled = false;
+                });
+            }, 600);
+        };
+        await poll();
+    } catch (err) {
+        batchErrorBanner.textContent = err.message;
+        batchErrorBanner.classList.remove("hidden");
+        runBatchBtn.disabled = false;
+    }
+}
+
+runBatchBtn.addEventListener("click", runStory6Batch);
+exportCsvBtn.addEventListener("click", () => {
+    if (lastBatchId) window.location.href = `/api/story6/export/${lastBatchId}?format=csv`;
+});
+exportJsonBtn.addEventListener("click", () => {
+    if (lastBatchId) window.location.href = `/api/story6/export/${lastBatchId}?format=json`;
+});
+exportHtmlBtn.addEventListener("click", () => {
+    if (lastBatchId) window.open(`/api/story6/export/${lastBatchId}?format=html`, "_blank");
+});
 
 loadHumanEvalProblems();
