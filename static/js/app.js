@@ -13,6 +13,8 @@ const topbarTitle = document.getElementById("topbarTitle");
 const topbarSubtitle = document.getElementById("topbarSubtitle");
 const story1Panel = document.getElementById("story1-panel");
 const story2Panel = document.getElementById("story2-panel");
+const story3Panel = document.getElementById("story3-panel");
+const story5Panel = document.getElementById("story5-panel");
 const navItems = document.querySelectorAll(".nav-item");
 
 const metricsProblemSelect = document.getElementById("metricsProblemSelect");
@@ -22,6 +24,53 @@ const metricsErrorBanner = document.getElementById("metricsErrorBanner");
 const metricsCountBadge = document.getElementById("metricsCountBadge");
 const metricsGrid = document.getElementById("metricsGrid");
 const functionsTableBody = document.getElementById("functionsTableBody");
+
+// US-3/4 Elemanları
+const rlProblemSelect = document.getElementById("rlProblemSelect");
+const rlModeSelect = document.getElementById("rlModeSelect");
+const rlCodeEditor = document.getElementById("rlCodeEditor");
+const rlParamsGroup = document.getElementById("rlParamsGroup");
+const rlEpisodes = document.getElementById("rlEpisodes");
+const rlSteps = document.getElementById("rlSteps");
+const rlEntryPoint = document.getElementById("rlEntryPoint");
+const manualTestGroup = document.getElementById("manualTestGroup");
+const rlTestCodeEditor = document.getElementById("rlTestCodeEditor");
+const runRlBtn = document.getElementById("runRlBtn");
+const exportPytestBtn = document.getElementById("exportPytestBtn");
+const rlErrorBanner = document.getElementById("rlErrorBanner");
+const rlStatusBadge = document.getElementById("rlStatusBadge");
+const rlLineCov = document.getElementById("rlLineCov");
+const rlBranchCov = document.getElementById("rlBranchCov");
+const rlTestCount = document.getElementById("rlTestCount");
+const rlLift = document.getElementById("rlLift");
+const rlTimeMs = document.getElementById("rlTimeMs");
+const coverageLinesView = document.getElementById("coverageLinesView");
+const rlCurveBlock = document.getElementById("rlCurveBlock");
+const rlCurveContainer = document.getElementById("rlCurveContainer");
+const rlEstimationBox = document.getElementById("rlEstimationBox");
+const coverageFunctionsBody = document.getElementById("coverageFunctionsBody");
+const rlPytestBlock = document.getElementById("rlPytestBlock");
+const rlPytestCode = document.getElementById("rlPytestCode");
+const copyPytestBtn = document.getElementById("copyPytestBtn");
+
+// US-5 Elemanları
+const mutProblemSelect = document.getElementById("mutProblemSelect");
+const mutCodeEditor = document.getElementById("mutCodeEditor");
+const mutTestCodeEditor = document.getElementById("mutTestCodeEditor");
+const useRlTestsBtn = document.getElementById("useRlTestsBtn");
+const mutMaxMutants = document.getElementById("mutMaxMutants");
+const runMutationBtn = document.getElementById("runMutationBtn");
+const mutErrorBanner = document.getElementById("mutErrorBanner");
+const mutStatusBadge = document.getElementById("mutStatusBadge");
+const mutScore = document.getElementById("mutScore");
+const mutCompRate = document.getElementById("mutCompRate");
+const mutExecTime = document.getElementById("mutExecTime");
+const mutKilledRatio = document.getElementById("mutKilledRatio");
+const mutEquivHints = document.getElementById("mutEquivHints");
+const mutantsTableBody = document.getElementById("mutantsTableBody");
+
+let lastGeneratedPytestSuite = "";
+let lastMutProblemId = "";
 
 const statNodes = document.getElementById("statNodes");
 const statEdges = document.getElementById("statEdges");
@@ -47,6 +96,8 @@ async function loadHumanEvalProblems() {
     problems = await res.json();
     problemSelect.innerHTML = "";
     metricsProblemSelect.innerHTML = "";
+    rlProblemSelect.innerHTML = "";
+    mutProblemSelect.innerHTML = "";
     problems.forEach((p, idx) => {
         const opt = document.createElement("option");
         opt.value = p.task_id;
@@ -54,6 +105,8 @@ async function loadHumanEvalProblems() {
         if (idx === 0) opt.selected = true;
         problemSelect.appendChild(opt);
         metricsProblemSelect.appendChild(opt.cloneNode(true));
+        rlProblemSelect.appendChild(opt.cloneNode(true));
+        mutProblemSelect.appendChild(opt.cloneNode(true));
     });
     if (problems.length > 0) {
         selectProblem(problems[0]);
@@ -63,10 +116,25 @@ async function loadHumanEvalProblems() {
 function selectProblem(problem) {
     codeEditor.value = problem.full_code;
     metricsCodeEditor.value = problem.full_code;
+    rlCodeEditor.value = problem.full_code;
+    mutCodeEditor.value = problem.full_code;
+    if (lastMutProblemId !== problem.task_id) {
+        mutTestCodeEditor.value = "";
+        lastMutProblemId = problem.task_id;
+    }
+    rlEntryPoint.value = problem.entry_point || "";
+    rlTestCodeEditor.value = buildHumanEvalManualTest(problem);
     problemSelect.value = problem.task_id;
     metricsProblemSelect.value = problem.task_id;
+    rlProblemSelect.value = problem.task_id;
+    mutProblemSelect.value = problem.task_id;
     entryPointBadge.textContent = `def ${problem.entry_point}()`;
     buildGraph();
+}
+
+function buildHumanEvalManualTest(problem) {
+    if (!problem || !problem.test) return "";
+    return `${problem.test.trim()}\n\ndef test_${problem.entry_point}():\n    check(${problem.entry_point})\n`;
 }
 
 problemSelect.addEventListener("change", () => {
@@ -79,6 +147,26 @@ metricsProblemSelect.addEventListener("change", () => {
     if (found) {
         metricsCodeEditor.value = found.full_code;
         analyzeMetrics();
+    }
+});
+
+rlProblemSelect.addEventListener("change", () => {
+    const found = problems.find((p) => p.task_id === rlProblemSelect.value);
+    if (found) {
+        rlCodeEditor.value = found.full_code;
+        rlEntryPoint.value = found.entry_point || "";
+        rlTestCodeEditor.value = buildHumanEvalManualTest(found);
+    }
+});
+
+mutProblemSelect.addEventListener("change", () => {
+    const found = problems.find((p) => p.task_id === mutProblemSelect.value);
+    if (found) {
+        mutCodeEditor.value = found.full_code;
+        if (lastMutProblemId !== found.task_id) {
+            mutTestCodeEditor.value = "";
+            lastMutProblemId = found.task_id;
+        }
     }
 });
 
@@ -267,6 +355,14 @@ const TAB_META = {
         title: "User Story 2: Koddan En Az 10 Adet Metrik Üretimi",
         subtitle: "Radon ve AST analizörleri ile boyut, karmaşıklık, Halstead ve yapısal kod metriklerini hesaplayın.",
     },
+    story3: {
+        title: "User Story 3 & 4: RL ile Otomatik Test Üretimi, Cover Rate & Test Sayısı",
+        subtitle: "Tabular Q-Learning ajanı ile test üretin veya kendi test kodunuzla Emma/ReSharper tarzı satır bazlı coverage haritasını inceleyin.",
+    },
+    story5: {
+        title: "User Story 5: Mutation Score, Test Execution Time & Compilation Rate",
+        subtitle: "AST tabanlı mutantlar oluşturarak test paketinizin hata yakalama gücünü, çalışma süresini ve derlenme oranını ölçün.",
+    },
 };
 
 navItems.forEach((btn) => {
@@ -278,6 +374,8 @@ navItems.forEach((btn) => {
 
         story1Panel.classList.toggle("hidden", tab !== "story1");
         story2Panel.classList.toggle("hidden", tab !== "story2");
+        story3Panel.classList.toggle("hidden", tab !== "story3");
+        story5Panel.classList.toggle("hidden", tab !== "story5");
 
         if (TAB_META[tab]) {
             topbarTitle.textContent = TAB_META[tab].title;
@@ -288,6 +386,10 @@ navItems.forEach((btn) => {
                 metricsCodeEditor.value = codeEditor.value;
             }
             analyzeMetrics();
+        } else if (tab === "story3" && !rlCodeEditor.value.trim() && codeEditor.value.trim()) {
+            rlCodeEditor.value = codeEditor.value;
+        } else if (tab === "story5" && !mutCodeEditor.value.trim() && codeEditor.value.trim()) {
+            mutCodeEditor.value = codeEditor.value;
         }
     });
 });
@@ -343,5 +445,238 @@ async function analyzeMetrics() {
 }
 
 analyzeMetricsBtn.addEventListener("click", analyzeMetrics);
+
+// ============================================================================
+// User Story 3 & 4: RL Cover Rate, Coverage Haritası, Öğrenme Eğrisi
+// ============================================================================
+
+function escapeHtml(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
+rlModeSelect.addEventListener("change", () => {
+    const isManual = rlModeSelect.value === "manual";
+    rlParamsGroup.classList.toggle("hidden", isManual);
+    manualTestGroup.classList.toggle("hidden", !isManual);
+    exportPytestBtn.classList.toggle("hidden", isManual);
+    runRlBtn.textContent = isManual
+        ? "Manuel Testi Çalıştır & Cover Rate Hesapla"
+        : "RL ile Test Üret & Cover Rate Hesapla";
+});
+
+function renderCoverageLines(lines) {
+    if (!lines || lines.length === 0) {
+        coverageLinesView.innerHTML = '<div class="muted-cell" style="padding: 16px;">Satır bilgisi yok.</div>';
+        return;
+    }
+    coverageLinesView.innerHTML = lines
+        .map(
+            (ln) => `
+            <div class="cov-line ${ln.status}">
+                <span class="cov-lno">${ln.lineno}</span>
+                <span class="cov-hits">${ln.hit_count > 0 ? `${ln.hit_count}x` : ""}</span>
+                <span>${escapeHtml(ln.code)}</span>
+            </div>`
+        )
+        .join("");
+}
+
+function renderCoverageFunctions(functions) {
+    if (!functions || functions.length === 0) {
+        coverageFunctionsBody.innerHTML = '<tr><td colspan="5" class="muted-cell">Fonksiyon bilgisi yok.</td></tr>';
+        return;
+    }
+    coverageFunctionsBody.innerHTML = functions
+        .map(
+            (fn) => `
+            <tr>
+                <td><code>${escapeHtml(fn.name)}()</code></td>
+                <td>${fn.start_line}–${fn.end_line}</td>
+                <td>${fn.covered_lines} / ${fn.executable_lines}</td>
+                <td><strong>%${fn.line_coverage_pct}</strong></td>
+                <td>%${fn.branch_coverage_pct}</td>
+            </tr>`
+        )
+        .join("");
+}
+
+function renderLearningCurve(history) {
+    if (!history || history.length === 0) {
+        rlCurveContainer.innerHTML = '<div class="muted-cell" style="padding: 16px;">Öğrenme eğrisi verisi yok.</div>';
+        return;
+    }
+    const w = 640;
+    const h = 170;
+    const padL = 36;
+    const padR = 14;
+    const padT = 14;
+    const padB = 26;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const maxEp = Math.max(1, history[history.length - 1].episode);
+
+    const toPoints = (getter) =>
+        history
+            .map((pt) => {
+                const x = padL + ((pt.episode - 1) / Math.max(1, maxEp - 1)) * plotW;
+                const y = padT + (1 - Math.min(100, Math.max(0, getter(pt))) / 100) * plotH;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            })
+            .join(" ");
+
+    const linePts = toPoints((p) => p.line_coverage_pct);
+    const branchPts = toPoints((p) => p.branch_coverage_pct);
+
+    rlCurveContainer.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="170" preserveAspectRatio="none">
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#334155" stroke-width="1"/>
+            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#334155" stroke-width="1"/>
+            <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${w - padR}" y2="${padT + plotH * 0.5}" stroke="#1e293b" stroke-dasharray="4 4"/>
+            <text x="6" y="${padT + 8}" fill="#94a3b8" font-size="10">100%</text>
+            <text x="10" y="${padT + plotH * 0.5 + 4}" fill="#94a3b8" font-size="10">50%</text>
+            <text x="14" y="${h - padB}" fill="#94a3b8" font-size="10">0%</text>
+            <text x="${padL}" y="${h - 6}" fill="#94a3b8" font-size="10">Ep 1</text>
+            <text x="${w - padR - 36}" y="${h - 6}" fill="#94a3b8" font-size="10">Ep ${maxEp}</text>
+            <polyline fill="none" stroke="#3b82f6" stroke-width="2.2" points="${linePts}"/>
+            <polyline fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="5 3" points="${branchPts}"/>
+        </svg>
+    `;
+}
+
+async function runStory3() {
+    rlErrorBanner.classList.add("hidden");
+    const isManual = rlModeSelect.value === "manual";
+    runRlBtn.disabled = true;
+    rlStatusBadge.textContent = "Çalışıyor...";
+
+    try {
+        if (isManual) {
+            const res = await fetch("/api/story3/evaluate-manual", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: rlCodeEditor.value,
+                    test_code: rlTestCodeEditor.value,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.detail || "Manuel değerlendirme başarısız.");
+            }
+            if (!data.compilation_ok) {
+                throw new Error(data.syntax_error || "Kod derlenemedi.");
+            }
+            const assertCount = (rlTestCodeEditor.value.match(/\b(assert|def test_)/g) || []).length;
+            rlLineCov.textContent = `%${data.line_cover_rate}`;
+            rlBranchCov.textContent = `%${data.branch_cover_rate}`;
+            rlTestCount.textContent = assertCount || "-";
+            rlLift.textContent = "Manuel";
+            rlTimeMs.textContent = `${data.execution_time_ms}`;
+            rlStatusBadge.textContent = data.runtime_error ? "Hata Var" : "Tamamlandı";
+            renderCoverageLines(data.lines);
+            renderCoverageFunctions(data.functions);
+            rlCurveBlock.classList.add("hidden");
+            rlEstimationBox.classList.add("hidden");
+            rlPytestBlock.classList.add("hidden");
+        } else {
+            const res = await fetch("/api/story3/generate-rl", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    code: rlCodeEditor.value,
+                    entry_point: rlEntryPoint.value.trim() || null,
+                    episodes: Number(rlEpisodes.value) || 60,
+                    steps_per_episode: Number(rlSteps.value) || 8,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.detail || "RL test üretimi başarısız.");
+            }
+            if (!data.compilation_ok) {
+                throw new Error(data.syntax_error || "Kaynak kod derlenemedi.");
+            }
+            rlLineCov.textContent = `%${data.cover_rate}`;
+            rlBranchCov.textContent = `%${data.branch_cover_rate}`;
+            rlTestCount.textContent = `${data.test_count}`;
+            const sign = data.rl_coverage_lift >= 0 ? "+" : "";
+            rlLift.textContent = `${sign}%${data.rl_coverage_lift}`;
+            rlTimeMs.textContent = `${data.generation_time_ms}`;
+            rlStatusBadge.textContent = `${data.entry_point}() • Başarılı`;
+
+            renderCoverageLines(data.coverage_report?.lines || []);
+            renderCoverageFunctions(data.coverage_report?.functions || []);
+            rlCurveBlock.classList.remove("hidden");
+            renderLearningCurve(data.episode_history || []);
+
+            if (data.estimation) {
+                const est = data.estimation;
+                rlEstimationBox.classList.remove("hidden");
+                rlEstimationBox.innerHTML = `
+                    <div><strong>Opsiyonel Kod Metrikleri &amp; RL Tahminlemesi:</strong>
+                    Tahmini Hata: <strong>${est.estimated_bugs}</strong> • Risk: <strong>${est.risk_level}</strong> •
+                    Optimum Test Sayısı: <strong>${est.optimal_test_count}</strong> (Yeterlilik: %${est.adequacy_ratio_pct})</div>
+                    <div class="muted-text">${escapeHtml(est.explanation)}</div>
+                `;
+            } else {
+                rlEstimationBox.classList.add("hidden");
+            }
+
+            rlPytestBlock.classList.remove("hidden");
+            lastGeneratedPytestSuite = data.pytest_suite_code || "";
+            rlPytestCode.textContent = lastGeneratedPytestSuite || "Test kodu üretilemedi.";
+        }
+    } catch (err) {
+        rlErrorBanner.textContent = err.message;
+        rlErrorBanner.classList.remove("hidden");
+        rlStatusBadge.textContent = "Hata";
+    } finally {
+        runRlBtn.disabled = false;
+    }
+}
+
+runRlBtn.addEventListener("click", runStory3);
+
+exportPytestBtn.addEventListener("click", async () => {
+    rlErrorBanner.classList.add("hidden");
+    try {
+        const res = await fetch("/api/story3/export-pytest", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                code: rlCodeEditor.value,
+                entry_point: rlEntryPoint.value.trim() || null,
+                episodes: Number(rlEpisodes.value) || 60,
+                steps_per_episode: Number(rlSteps.value) || 8,
+            }),
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || "Dışa aktarma başarısız.");
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `test_${rlEntryPoint.value.trim() || "rl"}_generated.py`;
+        a.click();
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        rlErrorBanner.textContent = err.message;
+        rlErrorBanner.classList.remove("hidden");
+    }
+});
+
+copyPytestBtn.addEventListener("click", async () => {
+    if (!lastGeneratedPytestSuite) return;
+    await navigator.clipboard.writeText(lastGeneratedPytestSuite);
+    copyPytestBtn.textContent = "Kopyalandı!";
+    setTimeout(() => {
+        copyPytestBtn.textContent = "Kodu Kopyala";
+    }, 1500);
+});
 
 loadHumanEvalProblems();
