@@ -186,7 +186,7 @@ class QLearningTestGenerator:
         last_outcome = 0
         timeout_count = 0
 
-        for ep in range(1, req.episodes + 1):
+        for ep in range(1, req.effective_episodes() + 1):
             ep_reward = 0.0
             state = self._encode_state(cum_lines, cum_branches, targets, last_outcome, stagnation)
 
