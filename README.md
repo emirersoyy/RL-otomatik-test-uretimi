@@ -19,7 +19,7 @@ Uygulama **N-Katmanlı Mimari (N-Layered Architecture)** ve **Singleton** tasar�
   - `data/` — `humaneval_samples.jsonl` (164 problem), `testgeneval_lite.jsonl`, `testgeneval.jsonl` (+ kökte `67_Phython_Code_Small_DataSet.xlsx`)
   - `templates/` & `static/` — Web arayüzü (US-1..US-6 sekmeleri)
   - `tests/` — White-Box birim ve kabul stres testleri (`test_whitebox_unit.py`)
-  - `extras/` — Ek uygulamalar (`1_snake_game_tests`, `3_labirent_fare_rl`)
+  - `extras/` — Ek uygulamalar (`1_snake_game_tests`, `2_amiral_batti_socket`, `3_labirent_fare_rl`)
 
 ---
 

@@ -1,127 +1,89 @@
-"""Amiral Battı (Battleship) 10x10 Oyun Mantığı ve Kuralları."""
-
-from __future__ import annotations
-
-import random
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
-
-BOARD_SIZE = 10
-
-# Klasik Amiral Battı gemi filosu: (Gemi Adı, Uzunluk)
-FLEET_SPEC: List[Tuple[str, int]] = [
-    ("Uçak Gemisi", 5),
-    ("Kruvazör", 4),
-    ("Denizaltı", 3),
-    ("Muhrip", 3),
-    ("Hücumbot", 2),
-]
-
-Coord = Tuple[int, int]
-
-
-@dataclass
 class Ship:
-    """Tahtadaki tek bir gemiyi temsil eder."""
-
-    name: str
-    size: int
-    cells: List[Coord]
-    hits: Set[Coord] = field(default_factory=set)
-
-    @property
-    def is_sunk(self) -> bool:
-        return len(self.hits) >= len(self.cells)
-
-
-class BattleshipBoard:
-    """10x10 Amiral Battı tahtası, gemi yerleşimi ve atış değerlendirmesi."""
-
-    def __init__(self, size: int = BOARD_SIZE) -> None:
+    def __init__(self, name, size):
+        self.name = name
         self.size = size
-        self.ships: List[Ship] = []
-        self.cell_to_ship: Dict[Coord, Ship] = {}
-        self.shots_received: Set[Coord] = set()
+        self.coordinates = [] # (row, col) listesi
+        self.hits = 0
 
-    def in_bounds(self, r: int, c: int) -> bool:
-        return 0 <= r < self.size and 0 <= c < self.size
+    def is_sunk(self):
+        return self.hits >= self.size
 
-    def can_place_ship(self, size: int, row: int, col: int, horizontal: bool) -> bool:
-        coords = self._ship_coords(size, row, col, horizontal)
-        for r, c in coords:
-            if not self.in_bounds(r, c) or (r, c) in self.cell_to_ship:
-                return False
+class Board:
+    def __init__(self, size=10):
+        self.size = size
+        # '~' boş deniz, 'S' gemi, 'X' isabet, 'O' ıskalama
+        self.grid = [['~' for _ in range(size)] for _ in range(size)]
+        self.ships = []
+
+    def place_ship(self, ship, r, c, orientation):
+        # orientation: 'H' (Yatay), 'V' (Dikey)
+        coords = []
+        if orientation == 'H':
+            if c + ship.size > self.size: return False
+            for i in range(ship.size):
+                if self.grid[r][c+i] != '~': return False
+                coords.append((r, c+i))
+        else:
+            if r + ship.size > self.size: return False
+            for i in range(ship.size):
+                if self.grid[r+i][c] != '~': return False
+                coords.append((r+i, c))
+                
+        # Gemiyi yerleştir
+        for (row, col) in coords:
+            self.grid[row][col] = 'S'
+        ship.coordinates = coords
+        self.ships.append(ship)
         return True
 
-    def place_ship(self, name: str, size: int, row: int, col: int, horizontal: bool) -> Ship:
-        if not self.can_place_ship(size, row, col, horizontal):
-            raise ValueError(f"Gemi yerleştirilemedi: {name} ({row}, {col}, yatay={horizontal})")
-        coords = self._ship_coords(size, row, col, horizontal)
-        ship = Ship(name=name, size=size, cells=coords)
-        self.ships.append(ship)
-        for cell in coords:
-            self.cell_to_ship[cell] = ship
-        return ship
+    def receive_attack(self, r, c):
+        if r < 0 or r >= self.size or c < 0 or c >= self.size:
+            return "OUT_OF_BOUNDS"
+            
+        cell = self.grid[r][c]
+        if cell == 'S':
+            self.grid[r][c] = 'X'
+            for ship in self.ships:
+                if (r, c) in ship.coordinates:
+                    ship.hits += 1
+                    if ship.is_sunk():
+                        return f"SUNK {ship.name}"
+            return "HIT"
+        elif cell == '~':
+            self.grid[r][c] = 'O'
+            return "MISS"
+        else:
+            return "ALREADY_ATTACKED"
+            
+    def get_radar_scan(self, start_r, start_c):
+        """4x4'lük alanı tarar (start_r, start_c sol üst köşe olacak şekilde)"""
+        found_ships = []
+        for i in range(4):
+            for j in range(4):
+                r = start_r + i
+                c = start_c + j
+                if 0 <= r < self.size and 0 <= c < self.size:
+                    if self.grid[r][c] in ['S', 'X']:
+                        found_ships.append((r, c))
+        return found_ships
 
-    def place_fleet_randomly(self, seed: Optional[int] = None) -> List[Ship]:
-        """Tüm filoyu rastgele ve çakışmasız yerleştirir."""
-        rng = random.Random(seed)
-        self.clear()
-        for name, size in FLEET_SPEC:
-            placed = False
-            for _ in range(500):
-                horizontal = rng.choice([True, False])
-                r = rng.randint(0, self.size - 1)
-                c = rng.randint(0, self.size - 1)
-                if self.can_place_ship(size, r, c, horizontal):
-                    self.place_ship(name, size, r, c, horizontal)
-                    placed = True
-                    break
-            if not placed:
-                raise RuntimeError(f"Rastgele yerleşim başarısız oldu: {name}")
-        return list(self.ships)
+    def receive_torpedo(self, center_r, center_c):
+        """3x3'lük alanı vurur (center_r, center_c tam merkezde olacak şekilde)"""
+        hits = []
+        for i in range(-1, 2):
+            for j in range(-1, 2):
+                r = center_r + i
+                c = center_c + j
+                if 0 <= r < self.size and 0 <= c < self.size:
+                    if self.grid[r][c] == 'S':
+                        self.grid[r][c] = 'X'
+                        hits.append((r, c))
+                        for ship in self.ships:
+                            if (r, c) in ship.coordinates:
+                                ship.hits += 1
+                    elif self.grid[r][c] == '~':
+                        self.grid[r][c] = 'O'
+        return hits
 
-    def clear(self) -> None:
-        self.ships.clear()
-        self.cell_to_ship.clear()
-        self.shots_received.clear()
-
-    def is_fleet_ready(self) -> bool:
-        return len(self.ships) == len(FLEET_SPEC)
-
-    def receive_shot(self, row: int, col: int) -> dict:
-        """Gelen atışı değerlendirir ve sonuç sözlüğü döndürür."""
-        if not self.in_bounds(row, col):
-            return {"valid": False, "reason": "Koordinat tahta sınırları dışında."}
-        if (row, col) in self.shots_received:
-            return {"valid": False, "reason": "Bu kareye daha önce ateş edildi."}
-
-        self.shots_received.add((row, col))
-        ship = self.cell_to_ship.get((row, col))
-        if ship is None:
-            return {
-                "valid": True,
-                "result": "miss",
-                "sunk_ship": None,
-                "sunk_cells": [],
-                "all_sunk": False,
-            }
-
-        ship.hits.add((row, col))
-        sunk = ship.is_sunk
-        return {
-            "valid": True,
-            "result": "sunk" if sunk else "hit",
-            "sunk_ship": ship.name if sunk else None,
-            "sunk_cells": [list(c) for c in ship.cells] if sunk else [],
-            "all_sunk": self.all_ships_sunk(),
-        }
-
-    def all_ships_sunk(self) -> bool:
-        return bool(self.ships) and all(s.is_sunk for s in self.ships)
-
-    @staticmethod
-    def _ship_coords(size: int, row: int, col: int, horizontal: bool) -> List[Coord]:
-        if horizontal:
-            return [(row, col + i) for i in range(size)]
-        return [(row + i, col) for i in range(size)]
+    def is_all_ships_sunk(self):
+        return len(self.ships) > 0 and all(ship.is_sunk() for ship in self.ships)
