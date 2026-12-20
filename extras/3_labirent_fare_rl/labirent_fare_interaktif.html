@@ -2,277 +2,1001 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8" />
-    <title>Labirent ve Fare — Q-Learning 2D Görsel Simülasyonu</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sınıf Çalışması (Labirent) - 4 | Fare ve Peynir Oyunu</title>
     <style>
+        * { box-sizing: border-box; }
         body {
-            font-family: "Segoe UI", system-ui, sans-serif;
-            background: #0f172a;
-            color: #f1f5f9;
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background: linear-gradient(180deg, #e0f4fb 0%, #f5f7fa 28%, #eef2f6 100%);
+            color: #1e293b;
             margin: 0;
-            padding: 24px;
+            padding: 18px 20px 28px;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 16px;
         }
-        .layout {
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-        .card {
-            background: #1e293b;
-            border: 1px solid #334155;
+        .header-bar {
+            width: 100%;
+            max-width: 1120px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-top: 5px solid #0e7490;
             border-radius: 12px;
-            padding: 16px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+            margin-bottom: 16px;
+        }
+        .header-bar h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #0e5a7a;
+            font-weight: 700;
+        }
+        .move-badge {
+            background: #f8fafc;
+            border: 2px solid #0e7490;
+            border-radius: 10px;
+            padding: 6px 14px;
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .main-grid {
+            width: 100%;
+            max-width: 1120px;
+            display: grid;
+            grid-template-columns: auto 340px;
+            gap: 16px;
+            align-items: start;
+        }
+        @media (max-width: 1080px) {
+            .main-grid { grid-template-columns: 1fr; justify-items: center; }
+        }
+        .panel {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 14px 16px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+        #mazeCanvas {
+            display: block;
+            border: 3px solid #5c1d0c;
+            border-radius: 4px;
+            background: #c2c2c2;
+            cursor: pointer;
+            max-width: 100%;
+            height: auto;
+        }
+        .bar-wrap {
+            margin-top: 12px;
+        }
+        .bar-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+        #segBarCanvas {
+            display: block;
+            width: 100%;
+            height: 36px;
+            cursor: pointer;
+        }
+        .status-banner {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+        }
+        .status-banner.won {
+            background: #dcfce7;
+            color: #166534;
+            border-color: #86efac;
+        }
+        .status-banner.lost {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0e5a7a;
+            margin: 0 0 8px;
+        }
+        .mode-list {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 6px;
+            margin-bottom: 12px;
         }
-        h1 { font-size: 20px; margin: 0; }
-        canvas { background: #0b1220; border-radius: 8px; border: 1px solid #334155; cursor: pointer; }
-        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .mode-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+            background: #f8fafc;
+        }
+        .mode-option:has(input:checked) {
+            background: #e0f2fe;
+            border-color: #0284c7;
+            color: #0c4a6e;
+        }
+        .box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+        .row-between {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
         button {
-            border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700;
-            cursor: pointer; color: white; background: #3b82f6;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #ffffff;
+            background: #0284c7;
+            flex: 1;
+            transition: opacity 0.15s;
         }
-        button.green { background: #10b981; }
-        button.red { background: #ef4444; }
-        .stat { font-size: 13px; color: #93c5fd; font-weight: 600; }
-        label { font-size: 12px; color: #cbd5e1; display: flex; justify-content: space-between; }
+        button:hover { opacity: 0.92; }
+        button.green { background: #16a34a; }
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 44px);
+            gap: 5px;
+            justify-content: center;
+            margin-top: 6px;
+        }
+        .dpad button {
+            padding: 8px 0;
+            background: #334155;
+            font-size: 14px;
+        }
+        input[type="number"] {
+            width: 72px;
+            padding: 4px 6px;
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            font-weight: 700;
+        }
         input[type="range"] { width: 100%; }
+        .hint { font-size: 11px; color: #64748b; line-height: 1.45; margin-top: 6px; }
     </style>
 </head>
 <body>
-    <h1>Labirent ve Fare — Tabular Q-Learning 2D Oyun Simülasyonu</h1>
-    <div class="layout">
-        <div class="card">
-            <div class="stat">Hücreye tıklayarak canlı harita düzenleyebilirsiniz (Boş → Duvar → Tuzak)</div>
-            <canvas id="mazeCanvas" width="496" height="496"></canvas>
-        </div>
-        <div class="card" style="width: 340px;">
-            <div id="statsBox" class="stat">Bölüm: 1 | Adım: 0 | Ödül: 0.0 | Başarı: %0</div>
+    <header class="header-bar">
+        <h1>Sınıf Çalışması (Labirent) - 4</h1>
+        <div id="topMoveBadge" class="move-badge">Hamle: 0 / 50</div>
+    </header>
+
+    <main class="main-grid">
+        <section class="panel">
+            <canvas id="mazeCanvas" width="736" height="506"></canvas>
+
+            <div class="bar-wrap">
+                <div class="bar-label">
+                    <span id="barCaption">Hamle Modu İlerleme Çubuğu (0 / 50)</span>
+                    <span>Sınırı değiştirmek için çubuğa tıklayın</span>
+                </div>
+                <canvas id="segBarCanvas" width="736" height="36"></canvas>
+            </div>
+
+            <div id="statusBanner" class="status-banner">
+                Oyun hazır! Mod seçip '▶ Başlat' butonuna basın veya yön tuşlarıyla oynayın.
+            </div>
+        </section>
+
+        <aside class="panel" style="width: 100%;">
+            <h2 class="section-title">Labirent Seçimi</h2>
+            <div class="box" style="display:flex; gap:6px; align-items:center;">
+                <select id="mazeSelect" style="flex:1; padding:7px 8px; border-radius:6px; border:1px solid #94a3b8; font-weight:700; font-size:12px;">
+                    <option value="klasik">1. Klasik Slayt Labirenti</option>
+                    <option value="sarmal">2. Sarmal İç Kale</option>
+                    <option value="zindan">3. Dört Oda ve Köprüler</option>
+                    <option value="ikiz_yaris">4. Simetrik İkiz Yarış Pisti</option>
+                    <option value="zikzak">5. Zikzak Slalom Kulesi</option>
+                </select>
+                <button type="button" id="randomMazeBtn" style="flex:0 0 auto; background:#7c3aed; padding:8px 10px; font-size:12px;">🎲 Rastgele</button>
+            </div>
+
+            <h2 class="section-title">Oyun Modları</h2>
+            <div class="mode-list">
+                <label class="mode-option">
+                    <input type="radio" name="gameMode" value="computer" checked />
+                    <span>Bilgisayar peyniri bulsun (Q-Learning)</span>
+                </label>
+                <label class="mode-option">
+                    <input type="radio" name="gameMode" value="user" />
+                    <span>Kullanıcı peyniri bulsun (Klavye)</span>
+                </label>
+                <label class="mode-option">
+                    <input type="radio" name="gameMode" value="multi" />
+                    <span>Çoklu Kullanıcı Modu (2 Fare Yarışı)</span>
+                </label>
+            </div>
+
+            <div class="box">
+                <label style="font-weight:700; display:flex; align-items:center; gap:6px; cursor:pointer;">
+                    <input type="checkbox" id="hamleCheck" />
+                    <span>Hamle Modu Aktif (Hamle Sınırı)</span>
+                </label>
+                <div class="row-between">
+                    <span>Maksimum Hamle:</span>
+                    <input type="number" id="limitInput" min="25" max="400" step="5" value="80" />
+                </div>
+            </div>
+
             <div class="btn-row">
-                <button id="toggleBtn">▶ Başlat</button>
-                <button id="fastBtn" class="green">⚡ +100 Bölüm Eğit</button>
-                <button id="resetBtn" class="red">↺ Sıfırla</button>
+                <button id="startBtn">▶ Başlat</button>
+                <button id="newGameBtn" class="green">🔄 Yeni Tur</button>
+                <button id="resetBrainBtn" style="background:#dc2626;">🧠 Sıfırla</button>
             </div>
-            <div>
-                <label><span>Adım Hızı (ms)</span><span id="speedVal">40</span></label>
-                <input type="range" id="speedRange" min="10" max="250" value="40" />
+
+            <div class="box" style="background:#f0f9ff; border-color:#bae6fd;">
+                <div style="font-weight:800; color:#0e5a7a; margin-bottom:4px;">Canlı Q-Learning Durumu (Ezbersiz)</div>
+                <div id="rlTelemetry" style="font-family:Consolas,monospace; font-size:11px; color:#0f172a; line-height:1.45;">
+                    Tur: 1 | Keşif (ε): %14 | Öğrenilen Kare: 0<br/>Q-Tablosu: 0.0 (Sıfır Hafıza)
+                </div>
+                <div id="roundHistoryBox" style="margin-top:5px; font-weight:700; color:#0f766e; font-size:11px;">
+                    Tur Hamleleri: Henüz tamamlanan tur yok
+                </div>
             </div>
-            <div>
-                <label><span>Epsilon (Keşif Oranı)</span><span id="epsVal">0.90</span></label>
-                <input type="range" id="epsRange" min="0" max="1" step="0.05" value="0.90" />
+
+            <div class="box">
+                <div class="row-between" style="margin-top:0;">
+                    <span style="font-weight:700;">Bilgisayar Adım Hızı</span>
+                    <span id="speedLabel">55 ms</span>
+                </div>
+                <input type="range" id="speedRange" min="20" max="300" value="55" />
             </div>
-            <div>
-                <label><span>Alpha (Öğrenme Oranı)</span><span id="alphaVal">0.25</span></label>
-                <input type="range" id="alphaRange" min="0.05" max="0.90" step="0.05" value="0.25" />
+
+            <div class="box">
+                <div style="font-weight:700; text-align:center;">Yön Kontrolü (Ok Tuşları / WASD)</div>
+                <div class="dpad">
+                    <span></span>
+                    <button type="button" data-dir="0">▲</button>
+                    <span></span>
+                    <button type="button" data-dir="3">◀</button>
+                    <button type="button" data-dir="2">▼</button>
+                    <button type="button" data-dir="1">▶</button>
+                </div>
+                <div class="hint" style="text-align:center;">
+                    2 Fare modunda: <b>1. Fare</b> Yön Tuşları, <b>2. Fare</b> W-A-S-D (veya açık 2 sekme arası canlı senkronizasyon!)
+                </div>
             </div>
-            <div class="stat">Bölüm Bazlı Toplam Ödül Eğrisi</div>
-            <canvas id="chartCanvas" width="340" height="190"></canvas>
-        </div>
-    </div>
+
+            <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" id="overlayCheck" checked />
+                <span>Canlı Öğrenilen Q-Yön Oklarını Göster</span>
+            </label>
+            <div class="hint">
+                İpucu: İç duvar veya koridor karelerine tıklayarak tuğla duvar ekleyip kaldırabilirsiniz. Fare peynire ulaştığı anda oyun sona erer.
+            </div>
+        </aside>
+    </main>
 
     <script>
-        const DEFAULT_GRID = [
-            "S..#....",
-            ".#.T.#B.",
-            "...#....",
-            ".###.##.",
-            ".B...T..",
-            ".#.##.#.",
-            "...T..#.",
-            ".#....#G"
-        ];
-        const ROWS = 8, COLS = 8, CELL = 62;
+        const MAZE_PRESETS = {
+            klasik: [
+                "################",
+                "#.##..#...##G..#",
+                "#..S..#.#.##.#.#",
+                "#.###...#......#",
+                "#.#..##...####D#",
+                "#.#.###.#.....##",
+                "#.#.###.#.#.#.##",
+                "#........#..#..#",
+                "#.###.###.#.##.#",
+                "#...#.....#....#",
+                "################"
+            ],
+            sarmal: [
+                "################",
+                "#S............D#",
+                "#############..#",
+                "#...........#..#",
+                "#.#.#######.#..#",
+                "#.#.#..G..#.#..#",
+                "#.#.#####.#.#..#",
+                "#.#.......#.#..#",
+                "#.#########.#..#",
+                "#..............#",
+                "################"
+            ],
+            zindan: [
+                "################",
+                "#....#....#..G.#",
+                "#.##.#.##.#.##.#",
+                "#.#....#.....#.#",
+                "#.#.####.###.#.#",
+                "#...D......#...#",
+                "###.######.###.#",
+                "#...#....#.....#",
+                "#.###.##.#####.#",
+                "#S....#........#",
+                "################"
+            ],
+            ikiz_yaris: [
+                "################",
+                "#......##......#",
+                "#.####....####.#",
+                "#.#..#.##.#..#.#",
+                "#.#.##....##.#.#",
+                "#S.....D......G#",
+                "#.#.##....##.#.#",
+                "#.#..#.##.#..#.#",
+                "#.####....####.#",
+                "#......##......#",
+                "################"
+            ],
+            zikzak: [
+                "################",
+                "#S.#...#...#..D#",
+                "#..#.#.#.#.#.###",
+                "#.##.#...#.#...#",
+                "#....#####.###.#",
+                "####.....#.#...#",
+                "#....###.#.#.###",
+                "#.####...#.#...#",
+                "#.#....###.###.#",
+                "#...##........G#",
+                "################"
+            ]
+        };
+        const ROWS = 11, COLS = 16, CELL = 46;
         const DELTAS = [[-1, 0], [0, 1], [1, 0], [0, -1]];
         const ARROWS = ["↑", "→", "↓", "←"];
 
-        let grid = DEFAULT_GRID.map(r => r.split(""));
+        let grid = MAZE_PRESETS.klasik.map(r => r.split(""));
+        let startPos = [2, 3], goalPos = [1, 12];
+        function syncStartGoal() {
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (grid[r][c] === "S") startPos = [r, c];
+                    if (grid[r][c] === "G") goalPos = [r, c];
+                }
+            }
+        }
+        syncStartGoal();
+
+        let mode = "computer";
+        let hamleMode = false;
+        let moveLimit = 80;
+        let mouse1 = [...startPos], dir1 = 3, moves1 = 0;
+        let mouse2 = [...startPos], dir2 = 1, moves2 = 0;
+        let gameOver = false, won = false;
+
+        // Canlı Watkins Tabular Q(λ) parametreleri (Ön-eğitimsiz, sıfır hafızadan başlar!)
         let qTable = {};
-        let mouse = [0, 0];
-        let bonuses = new Set();
-        let steps = 0, episode = 1, epReward = 0;
-        let epsilon = 0.90, alpha = 0.25, gamma = 0.92;
-        let history = [];
-        let timer = null;
+        let traces = {};
+        let epsilon = 0.14, alpha = 0.50, gamma = 0.95, traceLambda = 0.84;
+        let roundNo = 1;
+        let roundHistory = [];
+        let lastBellmanText = "Q-Tablosu: 0.0 (Sıfır Hafıza)";
+        let aiTimer = null;
 
         const mCanvas = document.getElementById("mazeCanvas");
-        const mCtx = mCanvas.getContext("2d");
-        const cCanvas = document.getElementById("chartCanvas");
-        const cCtx = cCanvas.getContext("2d");
+        const ctx = mCanvas.getContext("2d");
+        const sCanvas = document.getElementById("segBarCanvas");
+        const sCtx = sCanvas.getContext("2d");
 
-        function initQ() {
+        // İki açık tarayıcı sekmesi arasında canlı 2 oyunculu senkronizasyon
+        const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("labirent_2p_channel") : null;
+        if (channel) {
+            channel.onmessage = (ev) => {
+                const msg = ev.data || {};
+                if (msg.type === "sync_map" && Array.isArray(msg.layout)) {
+                    loadLayout(msg.layout, msg.label || "Paylaşılan Harita", false);
+                    return;
+                }
+                if (mode !== "multi") return;
+                if (msg.type === "move") {
+                    applyMove(msg.action, msg.player, false);
+                } else if (msg.type === "reset") {
+                    resetGame(false);
+                }
+            };
+        }
+
+        function generateRandomLayout() {
+            const g = Array.from({ length: ROWS }, () => Array(COLS).fill("#"));
+            function carve(r, c) {
+                g[r][c] = ".";
+                const dirs = [[-2, 0], [2, 0], [0, -2], [0, 2]].sort(() => Math.random() - 0.5);
+                for (const [dr, dc] of dirs) {
+                    const nr = r + dr, nc = c + dc;
+                    if (nr >= 1 && nr <= ROWS - 2 && nc >= 1 && nc <= COLS - 2 && g[nr][nc] === "#") {
+                        g[r + dr / 2][c + dc / 2] = ".";
+                        carve(nr, nc);
+                    }
+                }
+            }
+            carve(1, 1);
+            for (let r = 1; r < ROWS - 1; r++) {
+                if (g[r][COLS - 3] === "." && Math.random() < 0.65) g[r][COLS - 2] = ".";
+            }
+            const cands = [];
+            for (let r = 2; r < ROWS - 2; r++) {
+                for (let c = 2; c < COLS - 2; c++) {
+                    if (g[r][c] === "#" && ((g[r - 1][c] === "." && g[r + 1][c] === ".") || (g[r][c - 1] === "." && g[r][c + 1] === "."))) {
+                        cands.push([r, c]);
+                    }
+                }
+            }
+            cands.sort(() => Math.random() - 0.5).slice(0, 5).forEach(([r, c]) => { g[r][c] = "."; });
+            g[1][1] = "S";
+
+            // BFS ile en uzak erişilebilir noktaya peynir (G) koy
+            const dist = { "1,1": 0 };
+            const queue = [[1, 1]];
+            let furthest = [1, 1];
+            while (queue.length) {
+                const [cr, cc] = queue.shift();
+                if (dist[`${cr},${cc}`] > dist[`${furthest[0]},${furthest[1]}`]) furthest = [cr, cc];
+                for (const [dr, dc] of DELTAS) {
+                    const nr = cr + dr, nc = cc + dc;
+                    if (nr >= 1 && nr < ROWS - 1 && nc >= 1 && nc < COLS - 1 && g[nr][nc] !== "#" && !(`${nr},${nc}` in dist)) {
+                        dist[`${nr},${nc}`] = dist[`${cr},${cc}`] + 1;
+                        queue.push([nr, nc]);
+                    }
+                }
+            }
+            g[furthest[0]][furthest[1]] = "G";
+            const walls = [];
+            for (let r = 1; r < ROWS - 1; r++)
+                for (let c = 2; c < COLS - 1; c++)
+                    if (g[r][c] === "#") walls.push([r, c]);
+            if (walls.length) {
+                const [wr, wc] = walls[Math.floor(Math.random() * walls.length)];
+                g[wr][wc] = "D";
+            }
+            return g.map(row => row.join(""));
+        }
+
+        function loadLayout(layoutRows, label, broadcast = true) {
+            stopAi();
+            grid = layoutRows.map(r => r.split(""));
+            syncStartGoal();
+            initQTable();
+            resetGame(false);
+            setBanner(`🗺️ '${label}' yüklendi! Q-Tablosu sıfırlandı, fare bu yeni labirenti sıfırdan öğrenecek.`);
+            if (broadcast && channel) {
+                channel.postMessage({ type: "sync_map", layout: layoutRows, label });
+            }
+            renderAll();
+        }
+
+        function isBlocked(r, c) {
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return true;
+            return grid[r][c] === "#" || grid[r][c] === "D";
+        }
+
+        function validActions(r, c) {
+            const v = [0, 1, 2, 3].filter(a => !isBlocked(r + DELTAS[a][0], c + DELTAS[a][1]));
+            return v.length ? v : [0, 1, 2, 3];
+        }
+
+        function initQTable() {
             qTable = {};
+            traces = {};
             for (let r = 0; r < ROWS; r++)
                 for (let c = 0; c < COLS; c++)
                     qTable[`${r},${c}`] = [0, 0, 0, 0];
-            history = [];
-            episode = 1;
-            resetEpisode();
+            epsilon = 0.14;
+            roundNo = 1;
+            roundHistory = [];
+            lastBellmanText = "Q-Tablosu: 0.0 (Sıfır Hafıza)";
         }
 
-        function resetEpisode() {
-            mouse = [0, 0];
-            bonuses.clear();
-            steps = 0;
-            epReward = 0;
-        }
-
-        function chooseAction(r, c) {
-            if (Math.random() < epsilon) return Math.floor(Math.random() * 4);
+        function chooseLiveQAction(r, c) {
+            const valid = validActions(r, c);
+            if (Math.random() < epsilon) {
+                return valid[Math.floor(Math.random() * valid.length)];
+            }
             const q = qTable[`${r},${c}`];
-            const mx = Math.max(...q);
-            const best = q.map((v, i) => v === mx ? i : -1).filter(i => i >= 0);
+            const mx = Math.max(...valid.map(a => q[a]));
+            const best = valid.filter(a => Math.abs(q[a] - mx) < 1e-9);
             return best[Math.floor(Math.random() * best.length)];
         }
 
-        function stepOnce() {
-            const [r, c] = mouse;
-            const act = chooseAction(r, c);
-            const [dr, dc] = DELTAS[act];
-            const nr = r + dr, nc = c + dc;
-            steps++;
-            let reward = -0.4, done = false, won = false;
-            let next = [r, c];
+        function updateLiveBellman(r, c, act, reward, nr, nc, done) {
+            const key = `${r},${c}`;
+            const curQ = qTable[key][act];
+            const vNext = validActions(nr, nc);
+            const nextMax = done ? 0 : Math.max(...vNext.map(a => qTable[`${nr},${nc}`][a]));
+            const tdError = (reward + gamma * nextMax) - curQ;
 
-            if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || grid[nr][nc] === "#") {
-                reward = -2.0;
-            } else {
-                next = [nr, nc];
-                mouse = next;
-                const cell = grid[nr][nc];
-                if (cell === "G") { reward = 50.0; done = true; won = true; }
-                else if (cell === "T") { reward = -25.0; done = true; }
-                else if (cell === "B" && !bonuses.has(`${nr},${nc}`)) {
-                    bonuses.add(`${nr},${nc}`);
-                    reward = 4.0;
+            const vCur = validActions(r, c);
+            const greedyMax = Math.max(...vCur.map(a => qTable[key][a]));
+            if (curQ < greedyMax - 1e-9) {
+                traces = {};
+            }
+            traces[`${key}:${act}`] = 1.0;
+
+            for (const tKey of Object.keys(traces)) {
+                const [stKey, aStr] = tKey.split(":");
+                const aIdx = Number(aStr);
+                const eVal = traces[tKey];
+                qTable[stKey][aIdx] += alpha * tdError * eVal;
+                const decayed = eVal * gamma * traceLambda;
+                if (done || decayed < 0.02) {
+                    delete traces[tKey];
+                } else {
+                    traces[tKey] = decayed;
                 }
             }
-            if (steps >= 120) done = true;
+            const newQ = qTable[key][act];
+            lastBellmanText = `Q(${r},${c},${ARROWS[act]}): ${curQ.toFixed(2)} → ${newQ.toFixed(2)} (r=${reward >= 0 ? "+" : ""}${reward.toFixed(1)})`;
+        }
 
-            const curQ = qTable[`${r},${c}`][act];
-            const nextMax = done ? 0 : Math.max(...qTable[`${next[0]},${next[1]}`]);
-            qTable[`${r},${c}`][act] = curQ + alpha * (reward + gamma * nextMax - curQ);
-            epReward += reward;
+        function stopAi() {
+            if (aiTimer) {
+                clearInterval(aiTimer);
+                aiTimer = null;
+            }
+            document.getElementById("startBtn").textContent = "▶ Başlat";
+        }
 
-            if (done) {
-                history.push({ reward: epReward, won });
-                epsilon = Math.max(0.05, +(epsilon * 0.96).toFixed(3));
-                document.getElementById("epsRange").value = epsilon;
-                document.getElementById("epsVal").textContent = epsilon.toFixed(2);
-                episode++;
-                resetEpisode();
+        function setBanner(text, state = "normal") {
+            const el = document.getElementById("statusBanner");
+            el.textContent = text;
+            el.className = "status-banner" + (state === "won" ? " won" : state === "lost" ? " lost" : "");
+        }
+
+        function resetGame(broadcast = true) {
+            stopAi();
+            traces = {};
+            mouse1 = [...startPos]; dir1 = 3; moves1 = 0;
+            mouse2 = [...startPos]; dir2 = 1; moves2 = 0;
+            gameOver = false; won = false;
+
+            if (mode === "computer") {
+                setBanner(`${roundNo}. Tur hazır (Keşif ε=%${Math.round(epsilon * 100)}). '▶ Başlat' ile fare canlı Q-Learning ile arar.`);
+            } else if (mode === "user") {
+                setBanner("Yön tuşları veya WASD ile siyah fareyi peynire ulaştırın!");
+            } else {
+                setBanner("2 Fare Yarışı hazır! (1. Fare: Yön Tuşları, 2. Fare: WASD). Peynire ilk ulaşan kazanır!");
+            }
+            if (broadcast && channel && mode === "multi") {
+                channel.postMessage({ type: "reset" });
+            }
+            renderAll();
+        }
+
+        function resetBrain() {
+            stopAi();
+            initQTable();
+            resetGame(false);
+            setBanner("🧠 Q-Tablosu tamamen sıfırlandı! Fare tüm haritayı unuttu, sıfırdan rastgele keşfedecek.");
+            renderAll();
+        }
+
+        function applyMove(action, player = 1, broadcast = true) {
+            if (gameOver) return;
+            const cur = player === 1 ? mouse1 : mouse2;
+            if (player === 1) dir1 = action; else dir2 = action;
+
+            const nr = cur[0] + DELTAS[action][0];
+            const nc = cur[1] + DELTAS[action][1];
+            if (isBlocked(nr, nc)) {
+                setBanner("Tuğla duvara çarptınız! Koridor yönünde ilerleyin.");
+                renderAll();
+                return;
+            }
+
+            if (player === 1) { mouse1 = [nr, nc]; moves1++; }
+            else { mouse2 = [nr, nc]; moves2++; }
+
+            if (broadcast && channel && mode === "multi") {
+                channel.postMessage({ type: "move", player, action });
+            }
+
+            const pMoves = player === 1 ? moves1 : moves2;
+            if (grid[nr][nc] === "G") {
+                gameOver = true;
+                won = true;
+                stopAi();
+                if (mode === "computer") {
+                    setBanner(`🧀 OYUN BİTTİ! Bilgisayar peyniri ${pMoves} hamlede buldu!`, "won");
+                } else if (mode === "multi") {
+                    setBanner(`🏆 OYUN BİTTİ! ${player}. Fare peynire ${pMoves} hamlede ulaştı ve KAZANDI!`, "won");
+                } else {
+                    setBanner(`🧀 TEBRİKLER! Peyniri ${pMoves} hamlede buldunuz! Oyun Bitti.`, "won");
+                }
+                renderAll();
+                return;
+            }
+
+            if (hamleMode && pMoves >= moveLimit) {
+                gameOver = true;
+                won = false;
+                stopAi();
+                setBanner(`⛔ OYUN BİTTİ! Maksimum hamle sınırı (${moveLimit}) doldu.`, "lost");
+                renderAll();
+                return;
+            }
+
+            setBanner(`Hamle yapıldı (${pMoves}. hamle).`);
+            renderAll();
+        }
+
+        function stepLiveAi() {
+            if (gameOver) { stopAi(); return; }
+            const [r, c] = mouse1;
+            const act = chooseLiveQAction(r, c);
+            dir1 = act;
+            const nr = r + DELTAS[act][0], nc = c + DELTAS[act][1];
+
+            if (isBlocked(nr, nc)) {
+                updateLiveBellman(r, c, act, -2.0, r, c, false);
+                renderAll();
+                return;
+            }
+
+            mouse1 = [nr, nc];
+            moves1++;
+            const reachedCheese = grid[nr][nc] === "G";
+            const limitReached = !reachedCheese && ((hamleMode && moves1 >= moveLimit) || moves1 >= 800);
+            const done = reachedCheese || limitReached;
+            const reward = reachedCheese ? 50.0 : -0.4;
+
+            updateLiveBellman(r, c, act, reward, nr, nc, done);
+
+            if (reachedCheese) {
+                gameOver = true;
+                won = true;
+                stopAi();
+                roundHistory.push(`${roundNo}.Tur:${moves1}`);
+                epsilon = Math.max(0.03, +(epsilon * 0.68).toFixed(3));
+                setBanner(`🧀 OYUN BİTTİ! ${roundNo}. Turda peynir ${moves1} hamlede bulundu! ('Yeni Tur' ile öğrendiğiyle tekrar oynatın)`, "won");
+                roundNo++;
+                renderAll();
+                return;
+            }
+
+            if (limitReached) {
+                gameOver = true;
+                won = false;
+                stopAi();
+                roundHistory.push(`${roundNo}.Tur:X(${moves1})`);
+                setBanner(`⛔ OYUN BİTTİ! Maksimum hamle sınırı (${moves1}) doldu.`, "lost");
+                roundNo++;
+                renderAll();
+                return;
+            }
+            renderAll();
+        }
+
+        function startOrPause() {
+            if (mode !== "computer") {
+                if (gameOver) resetGame();
+                return;
+            }
+            if (aiTimer) {
+                stopAi();
+                setBanner("Canlı Q-Learning duraklatıldı.");
+                return;
+            }
+            if (gameOver) resetGame();
+
+            document.getElementById("startBtn").textContent = "⏸ Duraklat";
+            setBanner(`${roundNo}. Tur: Fare canlı Q-Learning (ε=%${Math.round(epsilon * 100)}) ile keşfediyor...`);
+            const delay = Number(document.getElementById("speedRange").value) || 55;
+            aiTimer = setInterval(stepLiveAi, delay);
+        }
+
+        function drawBrickTile(x, y, size, green = false) {
+            ctx.fillStyle = green ? "#18d918" : "#c4421a";
+            ctx.fillRect(x, y, size, size);
+            const mortar = green ? "#0a5c0a" : "#5c1d0c";
+            const hi = green ? "#4ade80" : "#d95b32";
+            const rowH = size / 3;
+
+            for (let row = 0; row < 3; row++) {
+                const ry = y + row * rowH;
+                ctx.fillStyle = hi;
+                ctx.fillRect(x + 1, ry + 2, size - 2, 1.2);
+                ctx.strokeStyle = mortar;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x, ry);
+                ctx.lineTo(x + size, ry);
+                const off = (row % 2 === 1) ? size * 0.5 : size * 0.25;
+                ctx.moveTo(x + off, ry);
+                ctx.lineTo(x + off, ry + rowH);
+                if (off + size * 0.5 < size) {
+                    ctx.moveTo(x + off + size * 0.5, ry);
+                    ctx.lineTo(x + off + size * 0.5, ry + rowH);
+                }
+                ctx.stroke();
+            }
+            ctx.strokeStyle = mortar;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, size, size);
+        }
+
+        function drawCheese(cx, cy) {
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = "#78350f";
+            ctx.fillStyle = "#fef08a";
+            ctx.beginPath();
+            ctx.moveTo(cx - 14, cy + 2);
+            ctx.lineTo(cx + 8, cy - 13);
+            ctx.lineTo(cx + 14, cy + 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#facc15";
+            ctx.fillRect(cx - 14, cy + 2, 28, 11);
+            ctx.strokeRect(cx - 14, cy + 2, 28, 11);
+
+            for (const [hx, hy, r] of [[-6, 7, 2.4], [3, 6, 2.8], [9, 9, 1.9], [2, -3, 1.9]]) {
+                ctx.fillStyle = "#ca8a04";
+                ctx.beginPath();
+                ctx.arc(cx + hx, cy + hy, r, 0, Math.PI * 2);
+                ctx.fill();
             }
         }
 
-        function heatColor(v) {
-            if (Math.abs(v) < 0.05) return "#0f172a";
-            if (v > 0) {
-                const t = Math.min(1, v / 50);
-                return `rgb(16, ${Math.round(50 + 140 * t)}, ${Math.round(40 + 50 * t)})`;
+        function drawMouse(cx, cy, dir, bodyColor = "#111111", earColor = "#27272a", label = "") {
+            const sign = (dir === 3 || dir === 0) ? -1 : 1;
+            ctx.strokeStyle = bodyColor;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(cx - sign * 9, cy + 1);
+            ctx.quadraticCurveTo(cx - sign * 17, cy - 7, cx - sign * 20, cy + 2);
+            ctx.stroke();
+
+            ctx.fillStyle = bodyColor;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 11, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = earColor;
+            ctx.beginPath();
+            ctx.arc(cx + sign * 2, cy - 8, 4.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(cx + sign * 6, cy - 2, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath();
+            ctx.arc(cx + sign * 11, cy + 1, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (label) {
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 9px Segoe UI";
+                ctx.textAlign = "center";
+                ctx.fillText(label, cx, cy + 3);
             }
-            const t = Math.min(1, Math.abs(v) / 25);
-            return `rgb(${Math.round(60 + 150 * t)}, 24, 36)`;
         }
 
-        function draw() {
-            mCtx.clearRect(0, 0, mCanvas.width, mCanvas.height);
+        function renderMaze() {
+            ctx.clearRect(0, 0, mCanvas.width, mCanvas.height);
+            const showArrows = document.getElementById("overlayCheck").checked;
+
             for (let r = 0; r < ROWS; r++) {
                 for (let c = 0; c < COLS; c++) {
                     const x = c * CELL, y = r * CELL;
+                    const cx = x + CELL / 2, cy = y + CELL / 2;
                     const cell = grid[r][c];
-                    const q = qTable[`${r},${c}`];
-                    const maxQ = Math.max(...q);
-                    mCtx.fillStyle = cell === "#" ? "#334155" : cell === "T" ? "#7f1d1d" : cell === "G" ? "#ca8a04" : heatColor(maxQ);
-                    mCtx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
 
-                    mCtx.fillStyle = "#e2e8f0";
-                    mCtx.textAlign = "center";
-                    if (cell === "#") { mCtx.font = "bold 11px Segoe UI"; mCtx.fillText("DUVAR", x + 31, y + 35); }
-                    else if (cell === "T") { mCtx.font = "bold 11px Segoe UI"; mCtx.fillText("TUZAK -25", x + 31, y + 35); }
-                    else if (cell === "G") { mCtx.font = "bold 11px Segoe UI"; mCtx.fillText("PEYNİR +50", x + 31, y + 35); }
-                    else {
-                        const arrow = q.every(v => Math.abs(v) < 1e-6) ? "·" : ARROWS[q.indexOf(maxQ)];
-                        mCtx.font = "bold 16px Segoe UI";
-                        mCtx.fillText(arrow, x + 31, y + 26);
-                        mCtx.font = "11px Consolas";
-                        mCtx.fillStyle = "#94a3b8";
-                        mCtx.fillText(maxQ.toFixed(1), x + 31, y + 46);
-                        if (cell === "B" && !bonuses.has(`${r},${c}`)) {
-                            mCtx.fillStyle = "#fbbf24";
-                            mCtx.beginPath(); mCtx.arc(x + CELL - 12, y + 12, 5, 0, Math.PI * 2); mCtx.fill();
+                    if (cell === "#") {
+                        drawBrickTile(x, y, CELL, false);
+                    } else if (cell === "D") {
+                        drawBrickTile(x, y, CELL, true);
+                    } else {
+                        ctx.fillStyle = "#c2c2c2";
+                        ctx.fillRect(x, y, CELL, CELL);
+                        if (cell === "G") {
+                            drawCheese(cx, cy);
+                        } else if (showArrows && qTable[`${r},${c}`]) {
+                            const q = qTable[`${r},${c}`];
+                            if (!q.every(v => Math.abs(v) < 1e-6)) {
+                                const valid = validActions(r, c);
+                                let best = valid[0];
+                                for (const a of valid) {
+                                    if (q[a] > q[best]) best = a;
+                                }
+                                ctx.fillStyle = "#475569";
+                                ctx.font = "bold 15px Segoe UI";
+                                ctx.textAlign = "center";
+                                ctx.fillText(ARROWS[best], cx, cy + 5);
+                            }
                         }
                     }
                 }
             }
-            const mx = mouse[1] * CELL + 31, my = mouse[0] * CELL + 31;
-            mCtx.fillStyle = "#38bdf8";
-            mCtx.beginPath(); mCtx.arc(mx, my, 17, 0, Math.PI * 2); mCtx.fill();
-            mCtx.fillStyle = "#0f172a"; mCtx.font = "bold 10px Segoe UI"; mCtx.fillText("FARE", mx, my + 3);
 
-            const rec = history.slice(-30);
-            const winPct = rec.length ? Math.round(rec.filter(h => h.won).length / rec.length * 100) : 0;
-            document.getElementById("statsBox").textContent =
-                `Bölüm: ${episode} | Adım: ${steps} | Ödül: ${epReward.toFixed(1)} | Son 30 Başarı: %${winPct}`;
+            if (mode === "multi") {
+                const off = (mouse1[0] === mouse2[0] && mouse1[1] === mouse2[1]) ? 5 : 0;
+                drawMouse(mouse2[1] * CELL + CELL / 2 + off, mouse2[0] * CELL + CELL / 2 + off, dir2, "#1d4ed8", "#3b82f6", "2");
+            }
+            drawMouse(mouse1[1] * CELL + CELL / 2, mouse1[0] * CELL + CELL / 2, dir1, "#111111", "#27272a", mode === "multi" ? "1" : "");
 
-            cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
-            const pts = history.slice(-80);
-            if (pts.length >= 2) {
-                const vals = pts.map(p => p.reward);
-                const lo = Math.min(-30, ...vals), hi = Math.max(52, ...vals);
-                cCtx.strokeStyle = "#10b981"; cCtx.lineWidth = 2; cCtx.beginPath();
-                vals.forEach((v, i) => {
-                    const px = 8 + (i / (vals.length - 1)) * (cCanvas.width - 16);
-                    const py = cCanvas.height - 8 - ((v - lo) / (hi - lo)) * (cCanvas.height - 20);
-                    i === 0 ? cCtx.moveTo(px, py) : cCtx.lineTo(px, py);
-                });
-                cCtx.stroke();
+            if (gameOver) {
+                ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+                ctx.fillRect(mCanvas.width * 0.14, mCanvas.height * 0.36, mCanvas.width * 0.72, mCanvas.height * 0.28);
+                ctx.strokeStyle = won ? "#facc15" : "#ef4444";
+                ctx.lineWidth = 3;
+                ctx.strokeRect(mCanvas.width * 0.14, mCanvas.height * 0.36, mCanvas.width * 0.72, mCanvas.height * 0.28);
+
+                ctx.textAlign = "center";
+                ctx.fillStyle = won ? "#fef08a" : "#fca5a5";
+                ctx.font = "bold 20px Segoe UI";
+                ctx.fillText(won ? "🧀 OYUN BİTTİ — PEYNİR BULUNDU!" : "⛔ OYUN BİTTİ — HAMLE HAKKI DOLDU", mCanvas.width / 2, mCanvas.height * 0.47);
+
+                ctx.fillStyle = "#f8fafc";
+                ctx.font = "bold 13px Segoe UI";
+                ctx.fillText("Tekrar oynamak için '🔄 Yeni Oyun' butonuna tıklayın.", mCanvas.width / 2, mCanvas.height * 0.56);
             }
         }
 
-        mCanvas.addEventListener("click", (e) => {
-            const rect = mCanvas.getBoundingClientRect();
-            const c = Math.floor((e.clientX - rect.left) / CELL);
-            const r = Math.floor((e.clientY - rect.top) / CELL);
-            if ((r === 0 && c === 0) || (r === ROWS - 1 && c === COLS - 1)) return;
-            grid[r][c] = grid[r][c] === "." ? "#" : (grid[r][c] === "#" ? "T" : ".");
-            draw();
+        function renderSegBar() {
+            sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+            const segments = 10, pad = 12, gap = 6;
+            const segW = (sCanvas.width - 2 * pad - (segments - 1) * gap) / segments;
+            for (let i = 0; i < segments; i++) {
+                const sx = pad + i * (segW + gap);
+                sCtx.fillStyle = i < 7 ? "#0018f0" : "#e61919";
+                sCtx.beginPath();
+                sCtx.roundRect(sx, 11, segW, 14, 3);
+                sCtx.fill();
+            }
+            const ratio = hamleMode ? Math.min(1, moves1 / Math.max(1, moveLimit)) : 0.7;
+            const kx = pad + ratio * (sCanvas.width - 2 * pad);
+            sCtx.fillStyle = "#ffffff";
+            sCtx.strokeStyle = "#cbd5e1";
+            sCtx.lineWidth = 2.5;
+            sCtx.beginPath();
+            sCtx.arc(kx, 18, 13, 0, Math.PI * 2);
+            sCtx.fill();
+            sCtx.stroke();
+        }
+
+        function renderAll() {
+            renderMaze();
+            renderSegBar();
+            const badge = document.getElementById("topMoveBadge");
+            if (mode === "multi") {
+                badge.textContent = `1. Fare: ${moves1} Hamle | 2. Fare: ${moves2} Hamle`;
+            } else {
+                badge.textContent = hamleMode ? `Hamle: ${moves1} / ${moveLimit}` : `Hamle: ${moves1}`;
+            }
+            document.getElementById("barCaption").textContent =
+                hamleMode ? `Hamle Modu İlerleme Çubuğu (${moves1} / ${moveLimit})` : `Hamle Sayısı: ${moves1} (Sınırsız)`;
+
+            let learnedCount = 0;
+            for (const q of Object.values(qTable)) {
+                if (q.some(v => Math.abs(v) > 1e-6)) learnedCount++;
+            }
+            document.getElementById("rlTelemetry").innerHTML =
+                `Tur: ${roundNo} | Keşif (ε): %${Math.round(epsilon * 100)} | Öğrenilen Kare: ${learnedCount}<br/>${lastBellmanText}`;
+            document.getElementById("roundHistoryBox").textContent =
+                `Tur Hamleleri: ${roundHistory.length ? roundHistory.slice(-6).join(" → ") : "Henüz tamamlanan tur yok"}`;
+        }
+
+        // Olay Dinleyicileri
+        document.querySelectorAll('input[name="gameMode"]').forEach(el => {
+            el.addEventListener("change", (e) => {
+                mode = e.target.value;
+                resetGame();
+            });
         });
 
-        document.getElementById("toggleBtn").onclick = (e) => {
-            if (timer) { clearInterval(timer); timer = null; e.target.textContent = "▶ Başlat"; }
-            else {
-                e.target.textContent = "⏸ Duraklat";
-                timer = setInterval(() => { stepOnce(); draw(); }, +document.getElementById("speedRange").value);
-            }
-        };
-        document.getElementById("speedRange").oninput = (e) => {
-            document.getElementById("speedVal").textContent = e.target.value;
-            if (timer) {
-                clearInterval(timer);
-                timer = setInterval(() => { stepOnce(); draw(); }, +e.target.value);
-            }
-        };
-        document.getElementById("epsRange").oninput = (e) => {
-            epsilon = +e.target.value; document.getElementById("epsVal").textContent = epsilon.toFixed(2);
-        };
-        document.getElementById("alphaRange").oninput = (e) => {
-            alpha = +e.target.value; document.getElementById("alphaVal").textContent = alpha.toFixed(2);
-        };
-        document.getElementById("fastBtn").onclick = () => {
-            for (let ep = 0; ep < 100; ep++) {
-                const cur = episode;
-                while (episode === cur) stepOnce();
-            }
-            draw();
-        };
-        document.getElementById("resetBtn").onclick = () => { initQ(); draw(); };
+        document.getElementById("hamleCheck").addEventListener("change", (e) => {
+            hamleMode = e.target.checked;
+            renderAll();
+        });
 
-        initQ();
-        draw();
+        document.getElementById("limitInput").addEventListener("change", (e) => {
+            moveLimit = Math.max(20, Math.min(250, Number(e.target.value) || 50));
+            e.target.value = moveLimit;
+            renderAll();
+        });
+
+        document.getElementById("speedRange").addEventListener("input", (e) => {
+            document.getElementById("speedLabel").textContent = `${e.target.value} ms`;
+        });
+
+        document.getElementById("mazeSelect").addEventListener("change", (e) => {
+            const key = e.target.value;
+            if (MAZE_PRESETS[key]) {
+                const label = e.target.options[e.target.selectedIndex].text;
+                loadLayout(MAZE_PRESETS[key], label, true);
+            }
+        });
+
+        document.getElementById("randomMazeBtn").addEventListener("click", () => {
+            const layout = generateRandomLayout();
+            loadLayout(layout, "Rastgele Üretilen Labirent", true);
+        });
+
+        document.getElementById("startBtn").addEventListener("click", startOrPause);
+        document.getElementById("newGameBtn").addEventListener("click", () => resetGame(true));
+        document.getElementById("resetBrainBtn").addEventListener("click", resetBrain);
+        document.getElementById("overlayCheck").addEventListener("change", renderMaze);
+
+        document.querySelectorAll(".dpad button[data-dir]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                if (mode === "computer") return;
+                applyMove(Number(btn.dataset.dir), 1, true);
+            });
+        });
+
+        window.addEventListener("keydown", (e) => {
+            const arrowMap = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 };
+            const wasdMap = { w: 0, W: 0, d: 1, D: 1, s: 2, S: 2, a: 3, A: 3 };
+            if (e.key in arrowMap) {
+                e.preventDefault();
+                if (mode !== "computer") applyMove(arrowMap[e.key], 1, true);
+            } else if (e.key in wasdMap) {
+                if (mode === "user") applyMove(wasdMap[e.key], 1, false);
+                else if (mode === "multi") applyMove(wasdMap[e.key], 2, true);
+            }
+        });
+
+        mCanvas.addEventListener("click", (e) => {
+            if (aiTimer) return;
+            const rect = mCanvas.getBoundingClientRect();
+            const scaleX = mCanvas.width / rect.width;
+            const scaleY = mCanvas.height / rect.height;
+            const c = Math.floor(((e.clientX - rect.left) * scaleX) / CELL);
+            const r = Math.floor(((e.clientY - rect.top) * scaleY) / CELL);
+            if (r <= 0 || r >= ROWS - 1 || c <= 0 || c >= COLS - 1) return;
+            if (grid[r][c] === "S" || grid[r][c] === "G") return;
+            grid[r][c] = (grid[r][c] === "#" || grid[r][c] === "D") ? "." : "#";
+            renderMaze();
+        });
+
+        sCanvas.addEventListener("click", (e) => {
+            const rect = sCanvas.getBoundingClientRect();
+            const ratio = Math.max(0.05, Math.min(1, (e.clientX - rect.left) / rect.width));
+            moveLimit = Math.round((30 + ratio * 90) / 5) * 5;
+            document.getElementById("limitInput").value = moveLimit;
+            renderAll();
+        });
+
+        initQTable();
+        resetGame(false);
     </script>
 </body>
 </html>

@@ -1,23 +1,27 @@
-# Ek Uygulama 4: Labirent ve Fare — Q-Learning Tabanlı 2D Oyun Tasarım Dokümanı ve Kullanım Kılavuzu
+# Sınıf Çalışması (Labirent) - 4: Fare ve Peynir Oyunu Tasarım Dokümanı
 
 ## 1. Amaç ve Kapsam
-Bu uygulama, ana projedeki otomatik test üretim motorunun da temelini oluşturan **Tabular Q-Learning (Pekiştirmeli Öğrenme)** algoritmasını görsel bir **2D Labirent ve Fare** problemi üzerinde gerçek zamanlı olarak simüle eder. Fare (ajan), başlangıçta hiçbir harita bilgisine sahip değilken deneme-yanılma yoluyla kedi/tuzak hücrelerinden kaçınmayı ve en kısa güvenli rotadan peynire ulaşmayı öğrenir.
+Bu uygulama, **Sınıf Çalışması (Labirent) - 4** isterlerine birebir uygun olarak kiremit tuğla duvarlı, gri koridorlu, yeşil bloklu klasik 2D **Labirent ve Fare** oyununu hem masaüstü (**Python Tkinter**) hem de web tarayıcısı (**HTML5 Canvas**) üzerinde sunar. Oyun, hangi modda oynanırsa oynansın **fare peynire ulaştığı anda kesin olarak sona erer (`game_over = True`)** ve toplam hamle sayısıyla zafer ekranını gösterir.
 
 ---
 
-## 2. Matematiksel MDP (Markov Karar Süreci) Tasarımı
+## 2. Oyun Modları ve Özellikler
 
-- **Durum Uzayı ($S$):** $8 \times 8$ boyutundaki 2D ızgara koordinatları $s_t = (r, c) \in \{0..7\} \times \{0..7\}$.
-- **Aksiyon Uzayı ($A$):** $a_t \in \{0: \text{Yukarı } (\uparrow),\; 1: \text{Sağ } (\rightarrow),\; 2: \text{Aşağı } (\downarrow),\; 3: \text{Sol } (\leftarrow)\}$.
-- **Ödül Fonksiyonu ($R(s_t, a_t, s_{t+1})$):**
-  - **Peynir (`G`):** $+50.0$ *(Bölüm başarıyla biter)*
-  - **Tuzak (`T`):** $-25.0$ *(Bölüm başarısızlıkla biter)*
-  - **Peynir Kırıntısı (`B`):** $+4.0$ *(Bölüm başına tek seferlik ara ödül)*
-  - **Duvar / Sınır Çarpışması (`#`):** $-2.0$ *(Konum değişmez)*
-  - **Normal Hareket (`.`):** $-0.4$ *(Gereksiz dolaşmayı önleyen adım maliyeti)*
-- **Bellman Güncelleme Kuralı:**
-  $$Q(s_t, a_t) \leftarrow Q(s_t, a_t) + \alpha \left[ R_{t+1} + \gamma \max_{a'} Q(s_{t+1}, a') - Q(s_t, a_t) \right]$$
-- **Keşif / Sömürü Dengesi ($\epsilon$-Greedy):** Her bölüm sonunda $\epsilon \leftarrow \max(0.05,\; 0.96 \cdot \epsilon)$ kuralıyla rastgele keşif oranı azaltılarak öğrenilen optimal politikaya yakınsanır.
+0. **Çoklu Labirent Haritaları + Rastgele Labirent Üretici (`MAZE_PRESETS` & `generate_random_maze`):**
+   - **5 Hazır Harita:** *1. Klasik Slayt Labirenti*, *2. Sarmal İç Kale*, *3. Dört Oda ve Köprüler*, *4. Simetrik İkiz Yarış Pisti*, *5. Zikzak Slalom Kulesi*.
+   - **🎲 Rastgele Labirent Üretici:** DFS Recursive Backtracker + döngü kısayolları ve BFS en uzak peynir yerleşimi ile her tıklamada garantili çözülebilir yepyeni bir `11x16` tuğla labirent üretir; yeni harita yüklendiğinde Q-tablosu sıfırlanır ve 2 oyunculu ağ modunda karşı ekrana otomatik senkronize edilir.
+1. **Bilgisayar Peyniri Bulsun (Canlı Ezbersiz Q-Learning Modu):**
+   - Ajan ön-eğitimsiz (`Q = 0.0` sıfır hafıza ve gerçek rastgelelik `seed=None`) başlar; her adımda canlı $\epsilon$-greedy keşif ve **Watkins Tabular $Q(\lambda)$** Bellman güncellemesi ($Q(s,a) \leftarrow Q(s,a) + \alpha \, \delta \, e(s,a)$) uygular.
+   - **1. Turda** çıkmaz sokakları deneyip öğrenerek peyniri keşfeder ve **peynire ulaştığı anda oyun biter**. **🔄 Yeni Tur** ile önceki öğrendiklerini kullanarak çok daha az hamlede peyniri bulur; **🧠 Sıfırla** ile tüm hafızası silinir.
+2. **Kullanıcı Peyniri Bulsun (Klavye / Ekran Tuşları Modu):**
+   - Kullanıcı klavyedeki **Yön Tuşları (`↑ ↓ ← →`)**, **W-A-S-D** veya sağ paneldeki yön butonları ile siyah fareyi kontrol eder.
+   - Tuğla duvarlardan (`#`) ve yeşil bloktan (`D`) geçilemez; peynire varıldığında oyun tamamlanır.
+3. **Çoklu Kullanıcı Modu (2 Adet Fare — LAN TCP Soket & Yerel Yarış):**
+   - **Ağ Üzerinden (TCP Soket — `maze_network.py`):** Aynı ağdaki bir oyuncu **Oda Kur (Host)** ile sunucuyu başlatır, diğer oyuncu IP/Port girerek **Bağlan (Client)** ile 2. Fare olarak katılır.
+   - **Aynı Bilgisayar / Sekmeler Arası:** 1. Fare **Yön Tuşları**, 2. Fare **W-A-S-D** ile (tarayıcı sürümünde açık iki sekme arasında `BroadcastChannel` ile canlı senkronize) yarışır. Peynire ilk ulaşan fare oyunu kazanır ve her iki ekranda oyun biter.
+4. **Hamle Modu ve Parçalı Mavi-Kırmızı Çubuk:**
+   - Tüm modlarda yapılan geçerli hamle sayısı canlı tutulur.
+   - Labirentin altındaki **10 parçalı Mavi–Beyaz Sürgü–Kırmızı çubuk** hamle ilerlemesini gösterir; çubuğa tıklanarak veya kutudan değer girilerek maksimum hamle sınırı ayarlanabilir.
 
 ---
 
@@ -25,27 +29,25 @@ Bu uygulama, ana projedeki otomatik test üretim motorunun da temelini oluştura
 
 | Dosya | Açıklama |
 | :--- | :--- |
-| `maze_rl_core.py` | `Maze2DEnvironment` ve `QLearningMouseAgent` çekirdek sınıfları |
-| `maze_gui_tk.py` | Python `tkinter` masaüstü 2D görsel oyun arayüzü (Canlı Q ısı haritası + ödül grafiği) |
-| `labirent_fare_interaktif.html` | Kurulumsuz tarayıcıda çalışan HTML5 Canvas 2D Q-Learning simülasyonu |
-| `test_maze_rl.py` | Ortam geçişleri, Bellman güncellemesi ve yakınsama doğrulama `pytest` birim testleri |
+| `maze_rl_core.py` | 11x16 tuğla labirent haritası, `Maze2DEnvironment` (hamle modu + peynirde bitiş kuralı) ve `QLearningMouseAgent` |
+| `maze_network.py` | 2 oyunculu mod için yerel ağ (LAN) TCP soket sunucu/istemci (`MazeSocketPeer`) modülü |
+| `maze_gui_tk.py` | Klasik tuğla duvar, siyah fare, İsviçre peyniri ve parçalı mavi-kırmızı çubuk tasarımlı Tkinter masaüstü oyunu |
+| `labirent_fare_interaktif.html` | Kurulumsuz tarayıcıda çalışan aynı görsel tasarıma sahip HTML5 Canvas 2D labirent oyunu |
+| `test_maze_rl.py` | Duvar/hamle modu, peynirde oyun bitişi, Q-Learning çözümü ve TCP soket 2-fare senkronizasyonu için 4 adet `pytest` test senaryosu |
 
 ---
 
-## 4. Kurulum ve Çalıştırma Kılavuzu
+## 4. Çalıştırma ve Test Komutları
 
-### A) Masaüstü 2D Görsel Oyunu Çalıştırma (Tkinter)
+### Masaüstü Oyunu Çalıştırma (Tkinter)
 ```powershell
-python extras/3_labirent_fare_rl/maze_gui_tk.py
+.\venv\Scripts\python.exe extras/3_labirent_fare_rl/maze_gui_tk.py
 ```
-- **▶ Başlat / ⏸ Duraklat:** Farenin adım adım öğrenmesini ve hücrelerin Q-değer ısı haritasının (kırmızıdan yeşile) güncellenmesini canlı izletin.
-- **⚡ +100 Bölüm Eğit:** Arka planda hızlıca 100 bölüm eğitip öğrenilen optimal yön oklarını (`↑ → ↓ ←`) ve ödül eğrisini anında görün.
-- **Canlı Harita Düzenleme:** Labirent üzerindeki herhangi bir hücreye fareyle tıklayarak hücreyi `Boş → Duvar → Tuzak` arasında değiştirin ve ajanın yeni engellere adaptasyonunu gözlemleyin.
 
-### B) Tarayıcı Üzerinden Çalıştırma (HTML5)
-`extras/3_labirent_fare_rl/labirent_fare_interaktif.html` dosyasına çift tıklayarak herhangi bir modern web tarayıcısında çalıştırabilirsiniz.
+### Tarayıcıda Çalıştırma (HTML5)
+`extras/3_labirent_fare_rl/labirent_fare_interaktif.html` dosyasını herhangi bir modern web tarayıcısında açın.
 
-### C) Birim Testlerini Çalıştırma
+### Test Case'leri Çalıştırma (Pytest)
 ```powershell
-python -m pytest extras/3_labirent_fare_rl/test_maze_rl.py -v
+.\venv\Scripts\python.exe -m pytest extras/3_labirent_fare_rl/test_maze_rl.py -v
 ```
