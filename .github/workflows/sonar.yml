@@ -34,7 +34,7 @@ jobs:
 
       - name: Run White-Box tests and generate coverage.xml
         run: |
-          pytest tests/test_whitebox_unit.py -v --cov=app --cov-report=xml:coverage.xml
+          python -m pytest tests/test_whitebox_unit.py -v --cov=app --cov-report=xml:coverage.xml
 
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@v5
