@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feat/rl-engine-and-stories
   pull_request:
     types: [opened, synchronize, reopened]
 
@@ -16,9 +17,10 @@ jobs:
     name: Pytest Coverage & SonarQube Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Checkout SHA-256 repository
+        run: |
+          git clone --branch "${GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git checkout "${GITHUB_SHA}"
 
       - name: Set up Python
         uses: actions/setup-python@v5
