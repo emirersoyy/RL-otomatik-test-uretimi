@@ -19,8 +19,14 @@ jobs:
     steps:
       - name: Checkout SHA-256 repository
         run: |
-          git clone --branch "${GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
-          git checkout "${GITHUB_SHA}"
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            git clone --branch "${GITHUB_HEAD_REF}" "https://github.com/${GITHUB_REPOSITORY}.git" .
+            git fetch origin "${GITHUB_REF}"
+            git checkout FETCH_HEAD
+          else
+            git clone --branch "${GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" .
+            git checkout "${GITHUB_SHA}"
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
