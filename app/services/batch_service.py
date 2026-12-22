@@ -329,10 +329,16 @@ class BatchService:
   body {{ font-family: Segoe UI, Arial, sans-serif; margin: 28px; color: #0f172a; }}
   h1, h2 {{ margin-bottom: 8px; }}
   .meta {{ color: #475569; font-size: 13px; margin-bottom: 18px; }}
-  table {{ width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13px; }}
-  th, td {{ border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }}
+  table {{ width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 12.5px; table-layout: fixed; }}
+  th, td {{ border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; word-break: break-word; overflow-wrap: anywhere; }}
   th {{ background: #f1f5f9; }}
-  @media print {{ .no-print {{ display: none; }} }}
+  @page {{ size: A4 landscape; margin: 10mm; }}
+  @media print {{
+    body {{ margin: 0; }}
+    .no-print {{ display: none; }}
+    table {{ font-size: 10.5px; }}
+    th, td {{ padding: 5px 6px; }}
+  }}
 </style>
 </head>
 <body>

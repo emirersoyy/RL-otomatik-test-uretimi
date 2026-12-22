@@ -57,6 +57,10 @@ _ROR_MAP: Dict[Type[ast.cmpop], List[Type[ast.cmpop]]] = {
     ast.GtE: [ast.Lt, ast.Gt],
     ast.Eq: [ast.NotEq],
     ast.NotEq: [ast.Eq],
+    ast.In: [ast.NotIn],
+    ast.NotIn: [ast.In],
+    ast.Is: [ast.IsNot],
+    ast.IsNot: [ast.Is],
 }
 
 _LCR_MAP: Dict[Type[ast.boolop], Type[ast.boolop]] = {
@@ -470,6 +474,17 @@ class MutationService:
                                 False,
                             )
                         )
+                elif isinstance(node, ast.Return) and node.value is not None:
+                    is_none_ret = isinstance(node.value, ast.Constant) and node.value.value is None
+                    specs.append(
+                        (
+                            "RVR",
+                            lineno,
+                            order_idx,
+                            lambda n, nr=is_none_ret: ast.Return(value=ast.Constant(value=1 if nr else None)),
+                            False,
+                        )
+                    )
 
             for _, value in ast.iter_fields(node):
                 if isinstance(value, list):
@@ -481,8 +496,8 @@ class MutationService:
 
         walk_preorder(tree, inside_fn=False)
 
-        # Öncelik sıralaması: ROR, AOR, LCR önce; CRP tamamlayıcı olarak dengeli seçilir
-        priority = {"ROR": 0, "AOR": 1, "LCR": 2, "CRP": 3}
+        # Öncelik sıralaması: ROR, AOR, LCR önce; CRP ve RVR tamamlayıcı olarak seçilir
+        priority = {"ROR": 0, "AOR": 1, "LCR": 2, "CRP": 3, "RVR": 4}
         specs.sort(key=lambda s: (priority.get(s[0], 9), s[1]))
 
         if len(specs) > max_mutants:

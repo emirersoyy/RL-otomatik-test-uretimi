@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RL TestCase Studio | Yazılım Sınama Proje I</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=5" />
+    <link rel="stylesheet" href="/static/css/style.css?v=8" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
 </head>
 <body>
@@ -110,7 +110,8 @@
                 <div class="card graph-panel">
                     <div class="card-header">
                         <h3>2. İnteraktif Kod Grafiği (NetworkX + Cytoscape)</h3>
-                        <div class="graph-toolbar">
+                        <div class="graph-toolbar" style="display:flex; gap:8px;">
+                            <button id="centerGraphBtn" class="btn btn-sm btn-secondary">Ortala</button>
                             <button id="fitGraphBtn" class="btn btn-sm btn-secondary">Ekrana Sığdır</button>
                         </div>
                     </div>
@@ -554,6 +555,6 @@
         </main>
     </div>
 
-    <script src="/static/js/app.js?v=6"></script>
+    <script src="/static/js/app.js?v=9"></script>
 </body>
 </html>
