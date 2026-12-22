@@ -166,7 +166,7 @@ body {
 
 .workspace-grid {
     display: grid;
-    grid-template-columns: minmax(360px, 460px) 1fr;
+    grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
     gap: 20px;
     align-items: stretch;
 }
@@ -179,6 +179,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 14px;
+    min-width: 0;
 }
 
 .card-header {
@@ -498,8 +499,14 @@ textarea {
 
 .controls-row-3 {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
+}
+
+.controls-row-3 .control-group label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .gap-sm {
@@ -667,12 +674,21 @@ textarea {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 8px;
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 9px 12px;
     font-size: 13px;
+    min-width: 0;
+}
+
+.dataset-item .cat-badge {
+    white-space: normal;
+    text-align: right;
+    max-width: 100%;
+    word-break: break-word;
 }
 
 .dataset-item label {

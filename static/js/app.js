@@ -5,6 +5,7 @@ const graphTypeSelect = document.getElementById("graphTypeSelect");
 const layoutSelect = document.getElementById("layoutSelect");
 const buildGraphBtn = document.getElementById("buildGraphBtn");
 const fitGraphBtn = document.getElementById("fitGraphBtn");
+const centerGraphBtn = document.getElementById("centerGraphBtn");
 const jsonlUpload = document.getElementById("jsonlUpload");
 const errorBanner = document.getElementById("errorBanner");
 const inspectorText = document.getElementById("inspectorText");
@@ -268,6 +269,9 @@ function renderCytoscape(graphData) {
     cy = cytoscape({
         container: document.getElementById("cy"),
         elements,
+        minZoom: 0.3,
+        maxZoom: 2.2,
+        wheelSensitivity: 0.15,
         style: [
             {
                 selector: "node",
@@ -361,7 +365,14 @@ layoutSelect.addEventListener("change", () => {
     }
 });
 fitGraphBtn.addEventListener("click", () => {
-    if (cy) cy.fit(undefined, 24);
+    if (cy) cy.fit(undefined, 28);
+});
+centerGraphBtn.addEventListener("click", () => {
+    if (cy) {
+        cy.reset();
+        cy.fit(undefined, 24);
+        cy.center();
+    }
 });
 
 // Sekme geçişleri
@@ -488,9 +499,45 @@ rlModeSelect.addEventListener("change", () => {
     rlParamsGroup.classList.toggle("hidden", isManual);
     manualTestGroup.classList.toggle("hidden", !isManual);
     exportPytestBtn.classList.toggle("hidden", isManual);
+    if (isManual) {
+        rlCodeEditor.value = "";
+        rlTestCodeEditor.value = "";
+    } else if (!rlCodeEditor.value.trim()) {
+        const found = problems.find((p) => p.task_id === rlProblemSelect.value);
+        if (found) {
+            rlCodeEditor.value = found.full_code;
+            rlEntryPoint.value = found.entry_point || "";
+        }
+    }
     runRlBtn.textContent = isManual
         ? "Manuel Testi Çalıştır & Cover Rate Hesapla"
         : "RL ile Test Üret & Cover Rate Hesapla";
+});
+
+// Kod editörlerinde Tab (4 boşluk) ve ':' sonrası otomatik girinti desteği
+[codeEditor, metricsCodeEditor, rlCodeEditor, rlTestCodeEditor, mutCodeEditor, mutTestCodeEditor].forEach((ta) => {
+    if (!ta) return;
+    ta.addEventListener("keydown", (e) => {
+        if (e.key === "Tab") {
+            e.preventDefault();
+            const start = ta.selectionStart;
+            const end = ta.selectionEnd;
+            ta.value = `${ta.value.substring(0, start)}    ${ta.value.substring(end)}`;
+            ta.selectionStart = ta.selectionEnd = start + 4;
+        } else if (e.key === "Enter") {
+            const start = ta.selectionStart;
+            const before = ta.value.substring(0, start);
+            const currentLine = before.split("\n").pop() || "";
+            const baseIndent = (currentLine.match(/^\s*/) || [""])[0];
+            const extra = currentLine.trimEnd().endsWith(":") ? "    " : "";
+            if (baseIndent || extra) {
+                e.preventDefault();
+                const insert = `\n${baseIndent}${extra}`;
+                ta.value = `${before}${insert}${ta.value.substring(ta.selectionEnd)}`;
+                ta.selectionStart = ta.selectionEnd = start + insert.length;
+            }
+        }
+    });
 });
 
 function renderCoverageLines(lines) {
