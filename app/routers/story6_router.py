@@ -32,14 +32,20 @@ async def upload_dataset_jsonl(
     dataset_name: str = Form(...),
     file: UploadFile = File(...),
 ) -> dict:
-    """Seçilen veri setine özel .jsonl dosyası yükler."""
+    """Seçilen veri setine özel .jsonl veya .xlsx dosyası yükler."""
+    if not dataset_name or not dataset_name.strip():
+        raise HTTPException(status_code=400, detail="Veri seti adı boş olamaz.")
+    filename = (file.filename or "").lower()
     try:
         raw = await file.read()
-        text = raw.decode("utf-8")
-        count = _repo.load_jsonl_text(dataset_name, text, replace=False)
-        return {"status": "ok", "dataset": dataset_name, "loaded": count}
-    except (UnicodeDecodeError, json.JSONDecodeError, KeyError) as exc:
-        raise HTTPException(status_code=400, detail=f"Geçersiz JSONL dosyası: {exc}") from exc
+        if filename.endswith((".xlsx", ".xls")):
+            count = _repo.load_xlsx_bytes(dataset_name.strip(), raw, replace=False)
+        else:
+            text = raw.decode("utf-8")
+            count = _repo.load_jsonl_text(dataset_name.strip(), text, replace=False)
+        return {"status": "ok", "dataset": dataset_name.strip(), "loaded": count}
+    except (UnicodeDecodeError, json.JSONDecodeError, KeyError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=f"Geçersiz veri seti dosyası: {exc}") from exc
 
 
 @router.post("/run-batch", response_model=BatchRunResponse)

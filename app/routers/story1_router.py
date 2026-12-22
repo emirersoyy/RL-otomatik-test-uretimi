@@ -32,12 +32,18 @@ def list_humaneval_problems() -> List[HumanEvalProblem]:
 @router.post("/humaneval/upload")
 async def upload_humaneval_jsonl(file: UploadFile = File(...)) -> dict:
     """Kullanıcının kendi HumanEval .jsonl dosyasını yüklemesini sağlar."""
+    filename = (file.filename or "").lower()
+    if filename.endswith((".xlsx", ".xls")):
+        raise HTTPException(
+            status_code=400,
+            detail="HumanEval uç noktası yalnızca .jsonl kabul eder; .xlsx dosyaları için US-6 veri seti yüklemesini kullanın.",
+        )
     try:
         raw = await file.read()
         text = raw.decode("utf-8")
         count = _repo.load_from_jsonl_text(text, replace=False)
         return {"status": "ok", "loaded": count, "total": len(_repo.list_all())}
-    except (UnicodeDecodeError, json.JSONDecodeError, KeyError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, KeyError, ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=f"Geçersiz JSONL dosyası: {exc}") from exc
 
 

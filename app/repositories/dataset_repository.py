@@ -8,11 +8,14 @@ Desteklenen veri setleri ve data-leakage ayrımı:
 """
 
 import ast
+import io
 import json
+import zipfile
 from pathlib import Path
 from typing import Dict, List, Optional
 
 import openpyxl
+from openpyxl.utils.exceptions import InvalidFileException
 
 from app.models.schemas import DatasetProblem, DatasetSummary
 
@@ -58,31 +61,100 @@ class DatasetRepository:
 
     def load_jsonl_text(self, dataset_name: str, jsonl_text: str, replace: bool = False) -> int:
         """JSONL metninden belirtilen veri setine problem yükler."""
-        bucket = self._datasets.setdefault(dataset_name, {})
-        if replace:
-            bucket.clear()
-
-        loaded = 0
+        parsed_items: List[DatasetProblem] = []
         for idx, raw_line in enumerate(jsonl_text.splitlines(), start=1):
             line = raw_line.strip()
             if not line:
                 continue
             item = json.loads(line)
-            task_id = str(item.get("task_id") or f"{dataset_name}/{idx}")
+            if not isinstance(item, dict):
+                raise ValueError(f"Satır {idx} geçerli bir JSON nesnesi (dict) değil.")
+            raw_task_id = item.get("task_id")
+            task_id = str(raw_task_id).strip() if raw_task_id is not None and str(raw_task_id).strip() else f"{dataset_name}/{idx}"
             prompt = item.get("prompt", "")
             solution = item.get("canonical_solution", "")
-            full_code = item.get("full_code") or (f"{prompt}{solution}".strip() + "\n")
-            entry_point = item.get("entry_point") or self._extract_entry_point(full_code)
-            bucket[task_id] = DatasetProblem(
-                dataset=dataset_name,
-                task_id=task_id,
-                entry_point=entry_point,
-                full_code=full_code,
-                test=item.get("test", ""),
-                source_row=idx,
+            raw_full = item.get("full_code")
+            if raw_full is not None and not isinstance(raw_full, str):
+                raise ValueError(f"Satır {idx} 'full_code' alanı metin olmalıdır.")
+            if not isinstance(prompt, str) or not isinstance(solution, str):
+                raise ValueError(f"Satır {idx} 'prompt'/'canonical_solution' alanı metin olmalıdır.")
+            body_code = (raw_full if isinstance(raw_full, str) and raw_full.strip() else f"{prompt}{solution}").strip()
+            if not body_code:
+                raise ValueError(f"Satır {idx} içinde çalıştırılabilir Python kodu bulunamadı.")
+            full_code = body_code + "\n"
+            raw_ep = item.get("entry_point")
+            if raw_ep is not None and not isinstance(raw_ep, str):
+                raise ValueError(f"Satır {idx} 'entry_point' alanı metin olmalıdır.")
+            entry_point = (raw_ep.strip() if isinstance(raw_ep, str) and raw_ep.strip() else self._extract_entry_point(full_code))
+            raw_test = item.get("test", "")
+            if not isinstance(raw_test, str):
+                raise ValueError(f"Satır {idx} 'test' alanı metin olmalıdır.")
+            parsed_items.append(
+                DatasetProblem(
+                    dataset=dataset_name,
+                    task_id=task_id,
+                    entry_point=entry_point,
+                    full_code=full_code,
+                    test=raw_test,
+                    source_row=idx,
+                )
             )
-            loaded += 1
-        return loaded
+
+        if not parsed_items and not replace:
+            raise ValueError("JSONL dosyasında yüklenecek geçerli kayıt bulunamadı.")
+
+        bucket = self._datasets.setdefault(dataset_name, {})
+        if replace:
+            bucket.clear()
+        for prob in parsed_items:
+            bucket[prob.task_id] = prob
+        return len(parsed_items)
+
+    def load_xlsx_bytes(self, dataset_name: str, raw_bytes: bytes, replace: bool = False) -> int:
+        """Yüklenen .xlsx bayt içeriğinden veri setine güvenli şekilde problem yükler."""
+        if not raw_bytes:
+            raise ValueError("Boş XLSX dosyası yüklendi.")
+        try:
+            wb = openpyxl.load_workbook(io.BytesIO(raw_bytes), data_only=True, read_only=True)
+        except (zipfile.BadZipFile, InvalidFileException, KeyError, ValueError, OSError, EOFError) as exc:
+            raise ValueError(f"Geçersiz veya bozuk XLSX dosyası: {exc}") from exc
+
+        try:
+            ws = wb.active
+            if ws is None:
+                raise ValueError("XLSX dosyasında aktif çalışma sayfası bulunamadı.")
+            parsed_items: List[DatasetProblem] = []
+            prefix = "Small67" if dataset_name == "67_Phython_Code_Small" else dataset_name
+            for row_idx, row in enumerate(ws.iter_rows(values_only=True), start=1):
+                if not row or row[0] is None or not str(row[0]).strip():
+                    continue
+                code = str(row[0]).strip() + "\n"
+                task_id = f"{prefix}/{row_idx}"
+                entry_point = self._extract_entry_point(code)
+                parsed_items.append(
+                    DatasetProblem(
+                        dataset=dataset_name,
+                        task_id=task_id,
+                        entry_point=entry_point,
+                        full_code=code,
+                        test="",
+                        source_row=row_idx,
+                    )
+                )
+        except (zipfile.BadZipFile, KeyError, ValueError, TypeError) as exc:
+            raise ValueError(f"XLSX satırları okunamadı: {exc}") from exc
+        finally:
+            wb.close()
+
+        if not parsed_items and not replace:
+            raise ValueError("XLSX dosyasında yüklenecek geçerli kod satırı bulunamadı.")
+
+        bucket = self._datasets.setdefault(dataset_name, {})
+        if replace:
+            bucket.clear()
+        for prob in parsed_items:
+            bucket[prob.task_id] = prob
+        return len(parsed_items)
 
     def _load_small67_xlsx(self, path: Path) -> int:
         """67_Phython_Code_Small_DataSet.xlsx dosyasını tekil Small67/<satır> anahtarıyla yükler."""

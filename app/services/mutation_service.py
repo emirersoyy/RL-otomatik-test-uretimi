@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import math
 import time
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Tuple, Type
@@ -449,7 +450,7 @@ class MutationService:
                             )
                         )
                     elif isinstance(node.value, float):
-                        new_val = 1.0 if node.value == 0.0 else round(node.value + 1.0, 4)
+                        new_val = 1.0 if math.isclose(node.value, 0.0, abs_tol=1e-12) else round(node.value + 1.0, 4)
                         specs.append(
                             (
                                 "CRP",

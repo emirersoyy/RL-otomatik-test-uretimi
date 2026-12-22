@@ -8,6 +8,7 @@ skorlaması açısından doğrular.
 
 from __future__ import annotations
 
+import io
 import openpyxl
 from fastapi.testclient import TestClient
 
@@ -433,5 +434,84 @@ def test_wb18_export_standalone_pytest_endpoint_and_lifespan() -> None:
         assert "def cube(" in res.text
         assert "def test_cube_rl_" in res.text
         assert "test_cube_rl.py" in res.headers.get("content-disposition", "")
+
+
+def test_wb19_malformed_jsonl_upload_shield() -> None:
+    """WB-19: Bozuk, liste/sayı içeren, boş veya geçersiz tipli JSONL yüklemeleri 500 yerine 400 dönmelidir."""
+    malformed_payloads = [
+        b"",
+        b"   \n\n  ",
+        b"{bozuk_json",
+        b"[1, 2, 3]\n",
+        b"12345\n",
+        b"null\n",
+        b'{"aciklama": "kod_ve_task_id_yok"}\n',
+        b'{"task_id": "X/1", "prompt": 999}\n',
+        b"\xff\xfe\x00\x01binary_garbage",
+    ]
+    for idx, payload in enumerate(malformed_payloads):
+        r1 = client.post(
+            "/api/story1/humaneval/upload",
+            files={"file": (f"bad_{idx}.jsonl", payload, "application/json")},
+        )
+        assert r1.status_code == 400, f"story1 upload idx={idx} status={r1.status_code}"
+
+        r6 = client.post(
+            "/api/story6/upload",
+            data={"dataset_name": "CustomBadCheck"},
+            files={"file": (f"bad_{idx}.jsonl", payload, "application/json")},
+        )
+        assert r6.status_code == 400, f"story6 upload idx={idx} status={r6.status_code}"
+
+    # HumanEval özelinde task_id zorunluluğu kontrolü
+    r_missing_tid = client.post(
+        "/api/story1/humaneval/upload",
+        files={"file": ("no_tid.jsonl", b'{"prompt": "def f(): pass"}\n', "application/json")},
+    )
+    assert r_missing_tid.status_code == 400
+
+
+def test_wb20_malformed_and_valid_xlsx_upload_shield() -> None:
+    """WB-20: Bozuk/boş .xlsx yüklemeleri 400 dönmeli, geçerli .xlsx US-6'ya hatasız yüklenmelidir."""
+    # Story1 üzerinde .xlsx uzantılı dosya 400 ile reddedilmeli
+    r_s1_xlsx = client.post(
+        "/api/story1/humaneval/upload",
+        files={"file": ("broken.xlsx", b"not_a_zip_xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+    )
+    assert r_s1_xlsx.status_code == 400
+
+    # Story6 üzerinde bozuk zip/xlsx ve boş çalışma sayfası 400 ile reddedilmeli
+    for bad_bytes in (b"", b"PK\x03\x04corrupted_zip_stream", b"plain text pretending to be xlsx"):
+        r_bad = client.post(
+            "/api/story6/upload",
+            data={"dataset_name": "CustomXlsxTest"},
+            files={"file": ("corrupt.xlsx", bad_bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+        )
+        assert r_bad.status_code == 400
+
+    empty_wb = openpyxl.Workbook()
+    empty_buf = io.BytesIO()
+    empty_wb.save(empty_buf)
+    r_empty = client.post(
+        "/api/story6/upload",
+        data={"dataset_name": "CustomXlsxTest"},
+        files={"file": ("empty.xlsx", empty_buf.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+    )
+    assert r_empty.status_code == 400
+
+    # Geçerli .xlsx yüklemesi 200 dönmeli
+    valid_wb = openpyxl.Workbook()
+    ws = valid_wb.active
+    ws.append(["def double_val(x: int) -> int:\n    return x * 2\n"])
+    valid_buf = io.BytesIO()
+    valid_wb.save(valid_buf)
+    r_ok = client.post(
+        "/api/story6/upload",
+        data={"dataset_name": "CustomXlsxValid"},
+        files={"file": ("valid.xlsx", valid_buf.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+    )
+    assert r_ok.status_code == 200
+    assert r_ok.json()["loaded"] == 1
+
 
 

@@ -21,8 +21,10 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Uygulama kapanışında kalıcı Sandbox alt sürecini güvenli şekilde sonlandırır."""
-    yield
-    SandboxRunner.get_shared().close()
+    try:
+        yield
+    finally:
+        SandboxRunner.get_shared().close()
 
 
 app = FastAPI(
