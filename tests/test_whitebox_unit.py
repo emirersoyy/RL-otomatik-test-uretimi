@@ -514,4 +514,106 @@ def test_wb20_malformed_and_valid_xlsx_upload_shield() -> None:
     assert r_ok.json()["loaded"] == 1
 
 
+def test_wb21_dataset_repository_and_story1_call_graph() -> None:
+    """WB-21: DatasetRepository tekil Small67 anahtarları, /datasets uçları ve Call Graph."""
+    from app.repositories.dataset_repository import DatasetRepository
+
+    repo = DatasetRepository()
+    p51 = repo.get_by_id("67_Phython_Code_Small", "Small67/51")
+    p52 = repo.get_by_id("67_Phython_Code_Small", "Small67/52")
+    assert p51 is not None and p52 is not None
+    assert p51.entry_point == "count_character" and p52.entry_point == "count_character"
+
+    r_ds = client.get("/api/story1/datasets")
+    assert r_ds.status_code == 200 and len(r_ds.json()) >= 4
+
+    r_items = client.get("/api/story1/datasets/TestGenEvalLite")
+    assert r_items.status_code == 200 and len(r_items.json()) >= 4
+    assert client.get("/api/story1/datasets/OlmayanSet").status_code == 404
+
+    call_code = (
+        "def helper(x):\n"
+        "    return len(str(x))\n\n"
+        "def rec(n):\n"
+        "    if n <= 0:\n"
+        "        return helper(n)\n"
+        "    return rec(n - 1)\n\n"
+        "val = rec(2)\n"
+    )
+    r_call = client.post("/api/story1/graph", json={"code": call_code, "graph_type": "call"})
+    assert r_call.status_code == 200
+    assert r_call.json()["stats"]["node_count"] >= 3
+
+
+def test_wb22_rl_dict_subscript_and_in_is_rvr_mutants() -> None:
+    """WB-22: RL dict/subscript tip çıkarımı ve in/is/RVR mutasyon operatörleri."""
+    dict_code = (
+        "def check_keys(d):\n"
+        "    if len(d.keys()) == 0:\n"
+        "        return False\n"
+        "    return True\n"
+    )
+    sub_code = (
+        "def span_len(iv):\n"
+        "    return iv[1] - iv[0]\n"
+    )
+    rl = RLAgentService()
+    r_dict = rl.generate_tests_and_coverage(RLCoverageRequest(code=dict_code, episodes=15, profile="fast_batch"))
+    r_sub = rl.generate_tests_and_coverage(RLCoverageRequest(code=sub_code, episodes=15, profile="fast_batch"))
+    assert r_dict.compilation_ok and r_dict.cover_rate >= 90.0
+    assert r_sub.compilation_ok and r_sub.cover_rate >= 90.0
+
+    mut = MutationService()
+    in_is_code = (
+        "def has_item(items: list[int], target: int) -> bool:\n"
+        "    if target is None:\n"
+        "        return False\n"
+        "    return target in items\n"
+    )
+    m_in = mut.analyze(MutationRequest(code=in_is_code, max_mutants=10, profile="fast_batch"))
+    assert m_in.compilation_ok and m_in.total_mutants >= 2
+
+    simple_ret = "def str_len(s: str) -> int:\n    return len(s)\n"
+    m_rvr = mut.analyze(MutationRequest(code=simple_ret, max_mutants=5))
+    assert m_rvr.compilation_ok and m_rvr.total_mutants >= 1
+    assert any(m.operator == "RVR" for m in m_rvr.mutants)
+
+
+def test_wb23_story6_batch_sync_async_and_exports() -> None:
+    """WB-23: US-6 senkron/asenkron toplu test ve CSV/JSON/HTML dışa aktarma uçları."""
+    import time
+
+    assert client.get("/api/story6/datasets").status_code == 200
+    assert client.post("/api/story6/run-batch", json={"datasets": []}).status_code == 400
+    assert client.post("/api/story6/run-batch-async", json={"datasets": []}).status_code == 400
+    assert client.get("/api/story6/jobs/olmayan_id").status_code == 404
+    assert client.get("/api/story6/export/olmayan_id?format=csv").status_code == 404
+    assert client.get("/api/story6/export/olmayan_id?format=json").status_code == 404
+    assert client.get("/api/story6/export/olmayan_id?format=html").status_code == 404
+
+    r_sync = client.post(
+        "/api/story6/run-batch",
+        json={"datasets": ["TestGenEvalLite"], "limit_per_dataset": 1, "profile": "fast_batch"},
+    )
+    assert r_sync.status_code == 200
+    bid = r_sync.json()["batch_id"]
+    assert client.get(f"/api/story6/export/{bid}?format=csv").status_code == 200
+    assert client.get(f"/api/story6/export/{bid}?format=json").status_code == 200
+    assert "text/html" in client.get(f"/api/story6/export/{bid}?format=html").headers["content-type"]
+
+    r_async = client.post(
+        "/api/story6/run-batch-async",
+        json={"datasets": ["TestGenEvalLite"], "limit_per_dataset": 1, "include_mutation": False},
+    )
+    assert r_async.status_code == 200
+    jid = r_async.json()["job_id"]
+    for _ in range(40):
+        st = client.get(f"/api/story6/jobs/{jid}").json()
+        if st["status"] == "completed":
+            break
+        time.sleep(0.15)
+    assert st["status"] == "completed" and st["result"] is not None
+
+
+
 
