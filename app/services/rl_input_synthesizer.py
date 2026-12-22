@@ -340,6 +340,10 @@ class ASTSignatureExtractor:
         for node in ast.walk(target_fn):
             if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
                 self._apply_attr_hint(node.value.id, node.attr, param_map, loop_var_to_param)
+            elif isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name):
+                spec = param_map.get(node.value.id)
+                if spec and spec.kind == "any":
+                    spec.kind = "list_int"
             elif isinstance(node, ast.Compare) and node.comparators:
                 self._apply_loop_compare_hint(node, loop_var_to_param)
 
@@ -373,6 +377,8 @@ class ASTSignatureExtractor:
                 spec.kind = "str"
             elif attr in LIST_METHODS:
                 spec.kind = "list_int"
+            elif attr in {"keys", "values", "items", "get", "setdefault", "popitem", "update"}:
+                spec.kind = "dict"
         loop_spec = loop_map.get(var_name)
         if loop_spec and attr in STR_METHODS:
             loop_spec.kind = "list_str"
@@ -454,7 +460,22 @@ class InputActionSynthesizer:
             return self._sample_string(spec, action)
         if spec.kind.startswith("list"):
             return self._sample_list(spec.kind, action)
+        if spec.kind == "dict":
+            return self._sample_dict(action)
         return 1
+
+    def _sample_dict(self, action: str) -> Dict[Any, Any]:
+        if action == "ZERO_EMPTY":
+            return {}
+        if action == "CONST_NEIGHBOR_LOW":
+            return {"a": "apple"}
+        if action == "CONST_NEIGHBOR_HIGH":
+            return {"STATE": "NC", "ZIP": "12345"}
+        if action == "NEGATIVE_EXTREME":
+            return {"a": "apple", 8: "banana"}
+        if action == "STRUCTURAL_PATTERN":
+            return self._rng.choice([{"a": "1", "b": "2"}, {"A": "1", "a": "2"}, {"Name": "John"}])
+        return {"k": "v"}
 
     def _sample_cross_type_probe(self, declared_kind: str) -> Any:
         """isinstance/type savunma dallarını tetiklemek için alternatif tipte güvenli girdi döner."""
