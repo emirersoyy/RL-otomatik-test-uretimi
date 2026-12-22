@@ -1,6 +1,12 @@
-import customtkinter as ctk
-import random
 import os
+import random
+import sys
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+import customtkinter as ctk
 from PIL import Image
 from game_logic import Board, Ship
 from network import NetworkManager
@@ -23,7 +29,7 @@ class BattleshipApp(ctk.CTk):
         
     def load_images(self):
         def load_img(name, size=(26, 26)):
-            path = os.path.join("images", name)
+            path = os.path.join(BASE_DIR, "images", name)
             if os.path.exists(path):
                 return ctk.CTkImage(Image.open(path), size=size)
             return None
