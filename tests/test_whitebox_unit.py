@@ -615,5 +615,66 @@ def test_wb23_story6_batch_sync_async_and_exports() -> None:
     assert st["status"] == "completed" and st["result"] is not None
 
 
+def test_wb24_mutation_salvage_bare_assert_and_timeout() -> None:
+    """WB-24: Mutasyon motoru bozuk test bloğu ayıklama, bare assert ve timeout mutantı yakalamalıdır."""
+    mut = MutationService()
+    src = "def inc(x: int) -> int:\n    return x + 1\n"
+
+    # 1. SyntaxError içeren blok + geçerli blok ayıklaması (_salvage_test_blocks)
+    broken_suite = (
+        "def test_ok():\n"
+        "    assert inc(2) == 3\n\n"
+        "def test_syntax_err(:\n"
+        "    assert inc(1) == 2\n"
+    )
+    r_salvage = mut.analyze(MutationRequest(code=src, test_code=broken_suite, max_mutants=5))
+    assert r_salvage.compilation_ok and r_salvage.compilation_rate == 50.0
+    assert r_salvage.compiled_tests_count == 1 and r_salvage.total_tests_count == 2
+
+    # 2. def test_ içermeyen çıplak assert testi
+    r_bare = mut.analyze(MutationRequest(code=src, test_code="assert inc(4) == 5\n", max_mutants=5))
+    assert r_bare.compilation_ok and r_bare.compilation_rate == 100.0
+
+    # 3. Döngü adımının mutasyonu ile timeout yakalama
+    loop_src = (
+        "def count_to(n: int) -> int:\n"
+        "    i = 0\n"
+        "    while i < n:\n"
+        "        i += 1\n"
+        "    return i\n"
+    )
+    r_to = mut.analyze(
+        MutationRequest(
+            code=loop_src,
+            test_code="def test_loop():\n    assert count_to(3) == 3\n",
+            max_mutants=10,
+            timeout_sec=0.25,
+        )
+    )
+    assert r_to.compilation_ok and r_to.total_mutants >= 2
+    assert r_to.timeout_mutants >= 1 or r_to.killed_mutants >= 1
+
+
+def test_wb25_router_syntax_guards_and_sandbox_edges() -> None:
+    """WB-25: Router 400 hata korumaları ve SandboxRunner uç durumları."""
+    bad_code = "def broken(:\n    pass\n"
+    assert client.post("/api/story1/graph", json={"code": bad_code, "graph_type": "cfg"}).status_code == 400
+    assert client.post("/api/story2/metrics", json={"code": bad_code}).status_code == 400
+    assert client.post("/api/story3/export-pytest", json={"code": bad_code}).status_code == 400
+
+    # Story1 & Story2 boş kod 422 doğrulaması
+    assert client.post("/api/story1/graph", json={"code": "", "graph_type": "cfg"}).status_code == 422
+    assert client.post("/api/story2/metrics", json={"code": ""}).status_code == 422
+
+    # SandboxRunner doğrudan SyntaxError ve RuntimeError aday koşumu
+    sb = SandboxRunner.get_shared()
+    res_syn, _ = sb.run_function_call(bad_code, "broken", ())
+    assert not res_syn.ok and res_syn.syntax_error is not None
+
+    res_rt, _ = sb.run_function_call("def boom(x):\n    raise ValueError('patladi')\n", "boom", (1,))
+    assert not res_rt.ok and res_rt.exception_type == "ValueError"
+
+
+
 
 
