@@ -751,6 +751,61 @@ def test_wb27_rl_synthesizer_float_bool_modulo_and_list_str() -> None:
     assert resp.compilation_ok and resp.cover_rate >= 70.0 and resp.test_count >= 2
 
 
+def test_wb28_sandbox_worker_inprocess_edge_paths() -> None:
+    """WB-28: _execute_task_in_worker doğrudan çağrı ile input, SyntaxError, top-level hata ve test modları."""
+    # 1. input() ve print() ile _safe_input_factory & _BoundedStringIO
+    r_in = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "def ask_name():\n    v = input('isim?')\n    print('selam', v)\n    return v\n",
+        "entry_point": "ask_name",
+        "args": (),
+    })
+    assert r_in["ok"] is True and "selam" in r_in["stdout_text"]
+
+    # 2. Kaynak kodda SyntaxError
+    r_syn = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "def bozuk(:\n    pass\n",
+        "entry_point": "bozuk",
+        "args": (),
+    })
+    assert r_syn["ok"] is False and r_syn["syntax_error"] is not None
+
+    # 3. Top-level çalışma zamanı hatası (exec sırasında)
+    r_top = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "x = 1 / 0\ndef f():\n    return 1\n",
+        "entry_point": "f",
+        "args": (),
+    })
+    assert r_top["ok"] is False and r_top["exception_type"] == "ZeroDivisionError"
+
+    # 4. Olmayan entry_point
+    r_missing = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "def f():\n    return 1\n",
+        "entry_point": "olmayan_fn",
+        "args": (),
+    })
+    assert r_missing["ok"] is False
+
+    # 5. run_tests: test_code içinde SyntaxError ve bare assert
+    r_tsyn = _execute_task_in_worker({
+        "mode": "run_tests",
+        "code": "def f(x):\n    return x + 1\n",
+        "test_code": "def test_bad(:\n    pass\n",
+    })
+    assert r_tsyn["ok"] is False and r_tsyn["syntax_error"] is not None
+
+    r_tbare = _execute_task_in_worker({
+        "mode": "run_tests",
+        "code": "def f(x):\n    return x + 1\n",
+        "test_code": "assert f(2) == 3\n",
+    })
+    assert r_tbare["ok"] is True
+
+
+
 
 
 
