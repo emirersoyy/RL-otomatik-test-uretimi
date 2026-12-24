@@ -675,6 +675,83 @@ def test_wb25_router_syntax_guards_and_sandbox_edges() -> None:
     assert not res_rt.ok and res_rt.exception_type == "ValueError"
 
 
+def test_wb26_sandbox_worker_operators_and_branch_distances() -> None:
+    """WB-26: _execute_task_in_worker içindeki tüm karşılaştırma operatörleri ve dal mesafeleri."""
+    code = (
+        "def all_ops(a, b, items, text_a, text_b):\n"
+        "    if a == b:\n"
+        "        pass\n"
+        "    if a != 99:\n"
+        "        pass\n"
+        "    if a < 10:\n"
+        "        pass\n"
+        "    if a <= 10:\n"
+        "        pass\n"
+        "    if a > -5:\n"
+        "        pass\n"
+        "    if a >= -5:\n"
+        "        pass\n"
+        "    if a in items:\n"
+        "        pass\n"
+        "    if 999 not in items:\n"
+        "        pass\n"
+        "    if a is not None:\n"
+        "        pass\n"
+        "    if a is None:\n"
+        "        pass\n"
+        "    if text_a == text_b:\n"
+        "        return True\n"
+        "    if (a > 0) == True:\n"
+        "        return False\n"
+        "    return False\n"
+    )
+    res = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": code,
+        "entry_point": "all_ops",
+        "args": [3, 4, [1, 2, 3], "abc", "ab"],
+    })
+    assert res["ok"] is True
+    assert len(res["executed_branches"]) >= 8
+
+    # NaN / inf dal mesafesi ve test_code içinde syntax/assertion hatası yolları
+    nan_res = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "def cmp_nan(x):\n    if x < 1.0:\n        return True\n    return False\n",
+        "entry_point": "cmp_nan",
+        "args": [float("nan")],
+    })
+    assert nan_res["ok"] is True
+
+    bad_test_res = _execute_task_in_worker({
+        "mode": "run_tests",
+        "code": "def f(x):\n    return x\n",
+        "test_code": "def test_fail():\n    assert f(1) == 2\n",
+    })
+    assert bad_test_res["ok"] is False
+
+
+def test_wb27_rl_synthesizer_float_bool_modulo_and_list_str() -> None:
+    """WB-27: RLInputSynthesizer float, bool, list[str], list[float] ve modulo sabitleri."""
+    code = (
+        "from typing import List\n\n"
+        "def classify(x: float, flag: bool, words: List[str], vals: List[float]) -> str:\n"
+        "    if not isinstance(x, (int, float)):\n"
+        "        return 'bad_type'\n"
+        "    if flag and int(x) % 15 == 0:\n"
+        "        return 'fizzbuzz'\n"
+        "    if len(words) > 0 and len(vals) > 0 and x < 0.5:\n"
+        "        return words[0]\n"
+        "    return 'other'\n"
+    )
+    rl = RLAgentService()
+    resp = rl.generate_tests_and_coverage(
+        RLCoverageRequest(code=code, episodes=25, steps_per_episode=8, profile="standard")
+    )
+    assert resp.compilation_ok and resp.cover_rate >= 70.0 and resp.test_count >= 2
+
+
+
 
 
 
