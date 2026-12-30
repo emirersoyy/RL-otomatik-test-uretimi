@@ -1070,3 +1070,57 @@ textarea {
         padding-left: 0;
     }
 }
+
+/* ============================================================================
+ * US-6: toplu deney denetimleri ve dar sütunlu tablolar
+ * ============================================================================ */
+
+.batch-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+}
+
+.batch-controls .batch-profile {
+    grid-column: 1 / -1;
+    grid-row: 1;
+}
+
+.data-table.compact {
+    font-size: 12px;
+}
+
+.data-table.compact th,
+.data-table.compact td {
+    padding: 7px 6px;
+}
+
+.data-table.compact td {
+    white-space: nowrap;
+}
+
+.data-table.compact th {
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+    vertical-align: bottom;
+}
+
+.data-table.compact td.wrap-cell {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 120px;
+}
+
+.data-table.compact .cell-sub {
+    display: block;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    font-weight: 400;
+    margin-top: 1px;
+}
+
+.data-table.compact code {
+    font-size: 11.5px;
+}

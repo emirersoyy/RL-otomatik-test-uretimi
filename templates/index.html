@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RL TestCase Studio | Otomatik Test ve Kapsama Aracı</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=11" />
+    <link rel="stylesheet" href="/static/css/style.css?v=13" />
     <script src="/static/vendor/cytoscape.min.js"></script>
 </head>
 <body>
@@ -500,16 +500,16 @@
                         <div id="batchDatasetList" class="dataset-checklist"></div>
                     </div>
 
-                    <div class="controls-row-3">
+                    <div class="batch-controls">
                         <div class="control-group">
-                            <label for="batchLimit">Limit / Set</label>
+                            <label for="batchLimit">Veri seti başına problem</label>
                             <input type="number" id="batchLimit" value="4" min="1" max="200" />
                         </div>
-                        <div class="control-group">
+                        <div class="control-group batch-profile">
                             <label for="batchProfile">Profil</label>
                             <select id="batchProfile">
-                                <option value="fast_batch" selected>Hızlı (20 Ep / 12 Mut)</option>
-                                <option value="standard">Standart (60 Ep / 30 Mut)</option>
+                                <option value="fast_batch" selected>Hızlı (20 episode / 12 mutant)</option>
+                                <option value="standard">Standart (60 episode / 30 mutant)</option>
                             </select>
                         </div>
                         <div class="control-group">
@@ -550,15 +550,15 @@
                             <h4>Aşama 1 — Ödül Ağırlığı Kalibrasyonu (yalnızca TestGenEvalLite)</h4>
                         </div>
                         <div class="table-wrap">
-                            <table class="data-table">
+                            <table class="data-table compact">
                                 <thead>
                                     <tr>
-                                        <th>Kapsama Ağırlığı</th>
-                                        <th>Yaklaşma Ağırlığı</th>
-                                        <th>Başlangıç ε</th>
-                                        <th>Ort. Line %</th>
-                                        <th>Ort. Branch %</th>
-                                        <th>Öğrenme Eğrisi AUC</th>
+                                        <th title="Kapsama ödülü ağırlığı">Kapsama Ağ.</th>
+                                        <th title="Dal yaklaşma bonusu ağırlığı">Yaklaşma Ağ.</th>
+                                        <th title="Başlangıç keşif oranı (epsilon)">Başl. ε</th>
+                                        <th>Line %</th>
+                                        <th>Branch %</th>
+                                        <th title="Öğrenme eğrisinin altındaki alan">Eğri AUC</th>
                                         <th>Karar</th>
                                     </tr>
                                 </thead>
@@ -572,22 +572,21 @@
                             <h4>Veri Seti Bazlı Özet Tablo</h4>
                         </div>
                         <div class="table-wrap">
-                            <table class="data-table">
+                            <table class="data-table compact">
                                 <thead>
                                     <tr>
-                                        <th>Veri Seti</th>
-                                        <th>Aşama</th>
-                                        <th>Kaynak Derlenme</th>
-                                        <th>Ort. Line %</th>
-                                        <th>Ort. Branch %</th>
-                                        <th>Ort. Test</th>
-                                        <th>Test Derlenme %</th>
-                                        <th>Ort. Mutation %</th>
-                                        <th>Süre (ms)</th>
+                                        <th>Veri Seti / Aşama</th>
+                                        <th title="Derlenen kaynak kod / toplam problem">Derlenen</th>
+                                        <th title="Ortalama satır kapsama">Line %</th>
+                                        <th title="Ortalama dal kapsama">Branch %</th>
+                                        <th title="Problem başına ortalama test sayısı">Test</th>
+                                        <th title="Derlenebilen test oranı (Compilation Rate)">Test Derl. %</th>
+                                        <th title="Ortalama Mutation Score">Mutation %</th>
+                                        <th title="Toplam çalışma süresi">Süre (sn)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="batchSummaryBody">
-                                    <tr><td colspan="9" class="muted-cell">Henüz toplu test çalıştırılmadı.</td></tr>
+                                    <tr><td colspan="8" class="muted-cell">Henüz toplu test çalıştırılmadı.</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -598,23 +597,21 @@
                             <h4>Problem Bazlı Detaylar</h4>
                         </div>
                         <div class="table-wrap table-scroll">
-                            <table class="data-table">
+                            <table class="data-table compact">
                                 <thead>
                                     <tr>
-                                        <th>Veri Seti</th>
-                                        <th>Task ID</th>
-                                        <th>Fonksiyon</th>
-                                        <th>Derlenme</th>
+                                        <th>Fonksiyon / Problem</th>
+                                        <th title="Kaynak kod derlendi mi">Derl.</th>
                                         <th>Line %</th>
                                         <th>Branch %</th>
                                         <th>Test</th>
-                                        <th>Test Derlenme %</th>
+                                        <th title="Derlenebilen test oranı (Compilation Rate)">Test Derl. %</th>
                                         <th>Mutation %</th>
                                         <th>Süre (ms)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="batchDetailsBody">
-                                    <tr><td colspan="10" class="muted-cell">Detaylar burada listelenecek.</td></tr>
+                                    <tr><td colspan="8" class="muted-cell">Detaylar burada listelenecek.</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -624,6 +621,6 @@
         </main>
     </div>
 
-    <script src="/static/js/app.js?v=12"></script>
+    <script src="/static/js/app.js?v=14"></script>
 </body>
 </html>

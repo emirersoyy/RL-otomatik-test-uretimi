@@ -1107,7 +1107,7 @@ function renderBatchResponse(data) {
                 <td>%${t.avg_line_cover_rate}</td>
                 <td>%${t.avg_branch_cover_rate}</td>
                 <td>${t.avg_learning_curve_auc}</td>
-                <td>${t.selected ? '<span class="status-pill killed">Seçildi ve kilitlendi</span>' : ""}</td>
+                <td>${t.selected ? '<span class="status-pill killed" title="Bu yapılandırma seçildi ve sonraki aşamalar için kilitlendi">Seçildi</span>' : ""}</td>
             </tr>`
             )
             .join("");
@@ -1124,15 +1124,14 @@ function renderBatchResponse(data) {
         .map(
             (s) => `
             <tr>
-                <td><strong>${escapeHtml(s.dataset)}</strong></td>
-                <td><span class="cat-badge">${escapeHtml(s.phase)}</span></td>
-                <td>${s.compiled_count}/${s.total_problems} (%${s.compilation_rate})</td>
+                <td class="wrap-cell"><strong>${escapeHtml(s.dataset)}</strong><span class="cell-sub">${PHASE_LABELS[s.phase] || escapeHtml(s.phase)}</span></td>
+                <td title="%${s.compilation_rate}">${s.compiled_count} / ${s.total_problems}</td>
                 <td><strong>%${s.avg_line_cover_rate}</strong></td>
                 <td>%${s.avg_branch_cover_rate}</td>
                 <td>${s.avg_test_count}</td>
                 <td>%${s.avg_test_compilation_rate}</td>
                 <td><strong>%${s.avg_mutation_score}</strong></td>
-                <td>${s.total_execution_time_ms}</td>
+                <td>${(s.total_execution_time_ms / 1000).toFixed(1)}</td>
             </tr>`
         )
         .join("");
@@ -1141,19 +1140,27 @@ function renderBatchResponse(data) {
         .map(
             (r) => `
             <tr>
-                <td>${escapeHtml(r.dataset)}</td>
-                <td><code>${escapeHtml(r.task_id)}</code></td>
-                <td><code>${escapeHtml(r.entry_point)}()</code></td>
+                <td class="wrap-cell" title="${escapeHtml(r.task_id)}"><code>${escapeHtml(r.entry_point)}()</code><span class="cell-sub">${escapeHtml(r.dataset)} · ${escapeHtml(shortTaskId(r.task_id, r.dataset))}</span></td>
                 <td><span class="status-pill ${r.compilation_ok ? "killed" : "survived"}">${r.compilation_ok ? "OK" : "HATA"}</span></td>
                 <td>%${r.line_cover_rate}</td>
                 <td>%${r.branch_cover_rate}</td>
                 <td>${r.test_count}</td>
                 <td>%${r.test_compilation_rate}</td>
                 <td>%${r.mutation_score}</td>
-                <td>${r.execution_time_ms}</td>
+                <td>${Math.round(r.execution_time_ms)}</td>
             </tr>`
         )
         .join("");
+}
+
+const PHASE_LABELS = { calibration: "Kalibrasyon", main_experiment: "Ana deney", external_test: "Dış test" };
+
+/** Veri seti ön ekini ve fonksiyon son ekini atar: "TestGenEval/sympy__sympy-18835::group" -> "sympy__sympy-18835". */
+function shortTaskId(taskId, dataset) {
+    let id = String(taskId || "");
+    if (dataset && id.startsWith(dataset + "/")) id = id.slice(dataset.length + 1);
+    const cut = id.indexOf("::");
+    return cut > 0 ? id.slice(0, cut) : id;
 }
 
 async function runStory6Batch() {
