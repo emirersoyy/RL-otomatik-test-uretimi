@@ -1,5 +1,5 @@
 {
-  "batch_id": "5880e62d71",
+  "batch_id": "07178a8216",
   "protocol": "3-Aşamalı Data-Leakage-Free (1: TestGenEvalLite Kalibrasyon → 2: TestGenEval Ana Deney → 3: HumanEval & Small67 Dış Test)",
   "calibration_params": {
     "reward_coverage_weight": 1.0,
@@ -10,77 +10,77 @@
     "calibration_problem_count": 12,
     "locked_episodes": 20.0,
     "locked_max_mutants": 12.0,
-    "calibration_avg_coverage": 63.64
+    "calibration_avg_coverage": 74.83
   },
   "calibration_trials": [
     {
       "reward_coverage_weight": 1.0,
       "reward_approach_weight": 0.25,
       "epsilon_start": 0.9,
-      "avg_line_cover_rate": 65.55,
-      "avg_branch_cover_rate": 54.17,
-      "avg_saturation_episode": 1.75,
-      "avg_learning_curve_auc": 58.74,
+      "avg_line_cover_rate": 72.78,
+      "avg_branch_cover_rate": 64.17,
+      "avg_saturation_episode": 2.33,
+      "avg_learning_curve_auc": 65.61,
       "selected": false
     },
     {
       "reward_coverage_weight": 1.0,
       "reward_approach_weight": 0.0,
       "epsilon_start": 0.9,
-      "avg_line_cover_rate": 65.55,
-      "avg_branch_cover_rate": 54.17,
-      "avg_saturation_episode": 1.75,
-      "avg_learning_curve_auc": 58.74,
+      "avg_line_cover_rate": 72.78,
+      "avg_branch_cover_rate": 64.17,
+      "avg_saturation_episode": 2.33,
+      "avg_learning_curve_auc": 65.61,
       "selected": false
     },
     {
       "reward_coverage_weight": 1.0,
       "reward_approach_weight": 1.0,
       "epsilon_start": 0.9,
-      "avg_line_cover_rate": 65.55,
-      "avg_branch_cover_rate": 54.17,
-      "avg_saturation_episode": 1.75,
-      "avg_learning_curve_auc": 58.74,
+      "avg_line_cover_rate": 72.78,
+      "avg_branch_cover_rate": 64.17,
+      "avg_saturation_episode": 2.33,
+      "avg_learning_curve_auc": 65.61,
       "selected": false
     },
     {
       "reward_coverage_weight": 2.0,
       "reward_approach_weight": 0.25,
       "epsilon_start": 0.9,
-      "avg_line_cover_rate": 65.55,
-      "avg_branch_cover_rate": 54.17,
-      "avg_saturation_episode": 1.75,
-      "avg_learning_curve_auc": 58.74,
+      "avg_line_cover_rate": 72.78,
+      "avg_branch_cover_rate": 64.17,
+      "avg_saturation_episode": 2.33,
+      "avg_learning_curve_auc": 65.61,
       "selected": false
     },
     {
       "reward_coverage_weight": 1.0,
       "reward_approach_weight": 0.25,
       "epsilon_start": 0.5,
-      "avg_line_cover_rate": 65.55,
-      "avg_branch_cover_rate": 54.17,
-      "avg_saturation_episode": 1.5,
-      "avg_learning_curve_auc": 59.05,
+      "avg_line_cover_rate": 72.78,
+      "avg_branch_cover_rate": 64.17,
+      "avg_saturation_episode": 1.75,
+      "avg_learning_curve_auc": 66.79,
       "selected": true
     },
     {
       "reward_coverage_weight": 1.0,
       "reward_approach_weight": 1.0,
       "epsilon_start": 0.5,
-      "avg_line_cover_rate": 65.55,
-      "avg_branch_cover_rate": 54.17,
-      "avg_saturation_episode": 1.5,
-      "avg_learning_curve_auc": 59.05,
+      "avg_line_cover_rate": 72.78,
+      "avg_branch_cover_rate": 64.17,
+      "avg_saturation_episode": 1.75,
+      "avg_learning_curve_auc": 66.79,
       "selected": false
     },
     {
       "reward_coverage_weight": 2.0,
       "reward_approach_weight": 0.25,
       "epsilon_start": 0.5,
-      "avg_line_cover_rate": 65.55,
-      "avg_branch_cover_rate": 54.17,
-      "avg_saturation_episode": 1.5,
-      "avg_learning_curve_auc": 59.05,
+      "avg_line_cover_rate": 72.78,
+      "avg_branch_cover_rate": 64.17,
+      "avg_saturation_episode": 1.75,
+      "avg_learning_curve_auc": 66.79,
       "selected": false
     }
   ],
@@ -92,12 +92,12 @@
       "total_problems": 27,
       "compiled_count": 27,
       "compilation_rate": 100.0,
-      "avg_line_cover_rate": 63.64,
-      "avg_branch_cover_rate": 54.26,
-      "avg_test_count": 2.37,
+      "avg_line_cover_rate": 74.83,
+      "avg_branch_cover_rate": 67.96,
+      "avg_test_count": 2.63,
       "avg_test_compilation_rate": 96.3,
-      "avg_mutation_score": 44.96,
-      "total_execution_time_ms": 3843.15
+      "avg_mutation_score": 51.35,
+      "total_execution_time_ms": 7604.56
     },
     {
       "dataset": "TestGenEval",
@@ -106,12 +106,12 @@
       "total_problems": 68,
       "compiled_count": 68,
       "compilation_rate": 100.0,
-      "avg_line_cover_rate": 62.62,
-      "avg_branch_cover_rate": 52.89,
-      "avg_test_count": 2.1,
+      "avg_line_cover_rate": 69.46,
+      "avg_branch_cover_rate": 60.54,
+      "avg_test_count": 2.35,
       "avg_test_compilation_rate": 100.0,
-      "avg_mutation_score": 35.7,
-      "total_execution_time_ms": 5772.78
+      "avg_mutation_score": 41.33,
+      "total_execution_time_ms": 5634.73
     },
     {
       "dataset": "HumanEval",
@@ -120,12 +120,12 @@
       "total_problems": 164,
       "compiled_count": 164,
       "compilation_rate": 100.0,
-      "avg_line_cover_rate": 87.22,
-      "avg_branch_cover_rate": 83.15,
-      "avg_test_count": 2.8,
+      "avg_line_cover_rate": 92.37,
+      "avg_branch_cover_rate": 88.81,
+      "avg_test_count": 2.91,
       "avg_test_compilation_rate": 99.39,
-      "avg_mutation_score": 62.72,
-      "total_execution_time_ms": 59926.88
+      "avg_mutation_score": 70.59,
+      "total_execution_time_ms": 50503.55
     },
     {
       "dataset": "67_Phython_Code_Small",
@@ -138,8 +138,8 @@
       "avg_branch_cover_rate": 99.75,
       "avg_test_count": 3.7,
       "avg_test_compilation_rate": 100.0,
-      "avg_mutation_score": 84.28,
-      "total_execution_time_ms": 42180.93
+      "avg_mutation_score": 84.64,
+      "total_execution_time_ms": 47843.77
     }
   ],
   "results": [
@@ -153,8 +153,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 6,
       "test_compilation_rate": 100.0,
-      "mutation_score": 83.33,
-      "execution_time_ms": 73.15,
+      "mutation_score": 88.89,
+      "execution_time_ms": 95.85,
       "error": null
     },
     {
@@ -168,7 +168,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 50.45,
+      "execution_time_ms": 61.69,
       "error": null
     },
     {
@@ -177,12 +177,12 @@
       "task_id": "TestGenEvalLite/matplotlib__matplotlib-24265::update_nested_dict",
       "entry_point": "update_nested_dict",
       "compilation_ok": true,
-      "line_cover_rate": 33.33,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 50.07,
+      "execution_time_ms": 66.14,
       "error": null
     },
     {
@@ -191,12 +191,12 @@
       "task_id": "TestGenEvalLite/sympy__sympy-18835::unflatten",
       "entry_point": "unflatten",
       "compilation_ok": true,
-      "line_cover_rate": 66.67,
-      "branch_cover_rate": 50.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 42.86,
-      "execution_time_ms": 60.07,
+      "mutation_score": 87.5,
+      "execution_time_ms": 62.3,
       "error": null
     },
     {
@@ -210,7 +210,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 59.46,
+      "execution_time_ms": 60.7,
       "error": null
     },
     {
@@ -223,8 +223,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 60.0,
-      "execution_time_ms": 1043.11,
+      "mutation_score": 66.67,
+      "execution_time_ms": 909.89,
       "error": null
     },
     {
@@ -233,12 +233,12 @@
       "task_id": "TestGenEvalLite/astropy__astropy-14365::_understand_err_col",
       "entry_point": "_understand_err_col",
       "compilation_ok": true,
-      "line_cover_rate": 53.33,
-      "branch_cover_rate": 50.0,
-      "test_count": 1,
+      "line_cover_rate": 40.0,
+      "branch_cover_rate": 20.0,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 8.33,
-      "execution_time_ms": 104.37,
+      "mutation_score": 0.0,
+      "execution_time_ms": 91.06,
       "error": null
     },
     {
@@ -251,8 +251,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 42.86,
-      "execution_time_ms": 60.48,
+      "mutation_score": 50.0,
+      "execution_time_ms": 52.36,
       "error": null
     },
     {
@@ -266,7 +266,7 @@
       "test_count": 0,
       "test_compilation_rate": 0.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 147.52,
+      "execution_time_ms": 118.74,
       "error": null
     },
     {
@@ -280,7 +280,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 68.49,
+      "execution_time_ms": 69.57,
       "error": null
     },
     {
@@ -294,7 +294,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 64.89,
+      "execution_time_ms": 50.18,
       "error": null
     },
     {
@@ -308,7 +308,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 61.52,
+      "execution_time_ms": 52.0,
       "error": null
     },
     {
@@ -317,12 +317,12 @@
       "task_id": "TestGenEvalLite/django__django-13590::add_to_dict",
       "entry_point": "add_to_dict",
       "compilation_ok": true,
-      "line_cover_rate": 33.33,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 60.63,
+      "execution_time_ms": 48.55,
       "error": null
     },
     {
@@ -336,7 +336,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 63.06,
+      "execution_time_ms": 55.91,
       "error": null
     },
     {
@@ -350,7 +350,7 @@
       "test_count": 7,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 818.09,
+      "execution_time_ms": 795.91,
       "error": null
     },
     {
@@ -363,8 +363,8 @@
       "branch_cover_rate": 66.67,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 33.33,
-      "execution_time_ms": 69.65,
+      "mutation_score": 40.0,
+      "execution_time_ms": 71.78,
       "error": null
     },
     {
@@ -377,8 +377,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 60.0,
-      "execution_time_ms": 84.42,
+      "mutation_score": 66.67,
+      "execution_time_ms": 69.97,
       "error": null
     },
     {
@@ -392,7 +392,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 213.23,
+      "execution_time_ms": 193.89,
       "error": null
     },
     {
@@ -406,7 +406,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 33.33,
-      "execution_time_ms": 74.42,
+      "execution_time_ms": 73.0,
       "error": null
     },
     {
@@ -420,7 +420,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 101.82,
+      "execution_time_ms": 87.32,
       "error": null
     },
     {
@@ -434,7 +434,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 63.22,
+      "execution_time_ms": 54.71,
       "error": null
     },
     {
@@ -447,8 +447,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 7,
       "test_compilation_rate": 100.0,
-      "mutation_score": 100.0,
-      "execution_time_ms": 111.55,
+      "mutation_score": 91.67,
+      "execution_time_ms": 99.44,
       "error": null
     },
     {
@@ -462,7 +462,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 79.22,
+      "execution_time_ms": 69.33,
       "error": null
     },
     {
@@ -475,8 +475,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 53.91,
+      "mutation_score": 20.0,
+      "execution_time_ms": 55.68,
       "error": null
     },
     {
@@ -485,12 +485,12 @@
       "task_id": "TestGenEvalLite/sympy__sympy-12481::_af_parity",
       "entry_point": "_af_parity",
       "compilation_ok": true,
-      "line_cover_rate": 8.33,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 83.33,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 78.83,
+      "mutation_score": 58.33,
+      "execution_time_ms": 4120.19,
       "error": null
     },
     {
@@ -499,12 +499,12 @@
       "task_id": "TestGenEvalLite/pytest-dev__pytest-5692::merge_family",
       "entry_point": "merge_family",
       "compilation_ok": true,
-      "line_cover_rate": 28.57,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 85.71,
+      "branch_cover_rate": 66.67,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 63.8,
+      "execution_time_ms": 61.37,
       "error": null
     },
     {
@@ -517,8 +517,8 @@
       "branch_cover_rate": 33.33,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 63.72,
+      "mutation_score": 33.33,
+      "execution_time_ms": 57.03,
       "error": null
     },
     {
@@ -531,8 +531,8 @@
       "branch_cover_rate": 33.33,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 74.15,
+      "mutation_score": 14.29,
+      "execution_time_ms": 65.81,
       "error": null
     },
     {
@@ -545,8 +545,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 58.48,
+      "mutation_score": 70.0,
+      "execution_time_ms": 54.95,
       "error": null
     },
     {
@@ -555,12 +555,12 @@
       "task_id": "TestGenEval/pylint-dev__pylint-8124::_repr_tree_defs",
       "entry_point": "_repr_tree_defs",
       "compilation_ok": true,
-      "line_cover_rate": 14.29,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 71.43,
+      "branch_cover_rate": 60.0,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 96.47,
+      "mutation_score": 8.33,
+      "execution_time_ms": 102.67,
       "error": null
     },
     {
@@ -573,8 +573,8 @@
       "branch_cover_rate": 25.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 16.67,
-      "execution_time_ms": 100.71,
+      "mutation_score": 8.33,
+      "execution_time_ms": 90.94,
       "error": null
     },
     {
@@ -587,8 +587,8 @@
       "branch_cover_rate": 0.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 100.0,
-      "execution_time_ms": 70.17,
+      "mutation_score": 0.0,
+      "execution_time_ms": 62.22,
       "error": null
     },
     {
@@ -601,8 +601,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 50.0,
-      "execution_time_ms": 97.27,
+      "mutation_score": 66.67,
+      "execution_time_ms": 83.46,
       "error": null
     },
     {
@@ -615,8 +615,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 18.18,
-      "execution_time_ms": 111.61,
+      "mutation_score": 16.67,
+      "execution_time_ms": 97.51,
       "error": null
     },
     {
@@ -629,8 +629,8 @@
       "branch_cover_rate": 75.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 50.0,
-      "execution_time_ms": 81.21,
+      "mutation_score": 42.86,
+      "execution_time_ms": 63.71,
       "error": null
     },
     {
@@ -639,12 +639,12 @@
       "task_id": "TestGenEval/pydata__xarray-7147::_update_bounds_attributes",
       "entry_point": "_update_bounds_attributes",
       "compilation_ok": true,
-      "line_cover_rate": 10.0,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 20.0,
+      "branch_cover_rate": 25.0,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 74.96,
+      "execution_time_ms": 81.56,
       "error": null
     },
     {
@@ -657,8 +657,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 100.0,
-      "execution_time_ms": 74.46,
+      "mutation_score": 50.0,
+      "execution_time_ms": 69.48,
       "error": null
     },
     {
@@ -672,7 +672,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 50.0,
-      "execution_time_ms": 57.62,
+      "execution_time_ms": 59.58,
       "error": null
     },
     {
@@ -685,8 +685,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 64.8,
+      "mutation_score": 75.0,
+      "execution_time_ms": 70.62,
       "error": null
     },
     {
@@ -700,7 +700,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 66.15,
+      "execution_time_ms": 67.16,
       "error": null
     },
     {
@@ -714,7 +714,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 8.33,
-      "execution_time_ms": 87.84,
+      "execution_time_ms": 80.72,
       "error": null
     },
     {
@@ -727,8 +727,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 63.64,
-      "execution_time_ms": 69.65,
+      "mutation_score": 66.67,
+      "execution_time_ms": 65.22,
       "error": null
     },
     {
@@ -741,8 +741,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 71.55,
+      "mutation_score": 10.0,
+      "execution_time_ms": 72.58,
       "error": null
     },
     {
@@ -755,8 +755,8 @@
       "branch_cover_rate": 75.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 33.33,
-      "execution_time_ms": 70.8,
+      "mutation_score": 30.0,
+      "execution_time_ms": 82.09,
       "error": null
     },
     {
@@ -765,12 +765,12 @@
       "task_id": "TestGenEval/pydata__xarray-4182::format_dims",
       "entry_point": "format_dims",
       "compilation_ok": true,
-      "line_cover_rate": 40.0,
-      "branch_cover_rate": 25.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 93.91,
+      "mutation_score": 100.0,
+      "execution_time_ms": 80.71,
       "error": null
     },
     {
@@ -784,7 +784,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 57.91,
+      "execution_time_ms": 58.3,
       "error": null
     },
     {
@@ -797,8 +797,8 @@
       "branch_cover_rate": 75.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 25.0,
-      "execution_time_ms": 73.6,
+      "mutation_score": 30.0,
+      "execution_time_ms": 75.31,
       "error": null
     },
     {
@@ -812,7 +812,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 938.35,
+      "execution_time_ms": 932.46,
       "error": null
     },
     {
@@ -825,8 +825,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 59.22,
+      "mutation_score": 14.29,
+      "execution_time_ms": 49.65,
       "error": null
     },
     {
@@ -839,8 +839,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 28.57,
-      "execution_time_ms": 64.02,
+      "mutation_score": 37.5,
+      "execution_time_ms": 58.63,
       "error": null
     },
     {
@@ -853,8 +853,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 33.33,
-      "execution_time_ms": 61.92,
+      "mutation_score": 27.27,
+      "execution_time_ms": 72.62,
       "error": null
     },
     {
@@ -867,8 +867,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 50.79,
+      "mutation_score": 70.0,
+      "execution_time_ms": 49.61,
       "error": null
     },
     {
@@ -882,7 +882,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 8.33,
-      "execution_time_ms": 79.76,
+      "execution_time_ms": 80.14,
       "error": null
     },
     {
@@ -896,7 +896,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 57.23,
+      "execution_time_ms": 62.78,
       "error": null
     },
     {
@@ -910,7 +910,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 57.65,
+      "execution_time_ms": 66.51,
       "error": null
     },
     {
@@ -923,8 +923,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 57.14,
-      "execution_time_ms": 55.31,
+      "mutation_score": 90.0,
+      "execution_time_ms": 67.27,
       "error": null
     },
     {
@@ -933,12 +933,12 @@
       "task_id": "TestGenEval/matplotlib__matplotlib-23288::_fill",
       "entry_point": "_fill",
       "compilation_ok": true,
-      "line_cover_rate": 100.0,
-      "branch_cover_rate": 100.0,
-      "test_count": 3,
+      "line_cover_rate": 58.33,
+      "branch_cover_rate": 50.0,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 78.84,
+      "mutation_score": 10.0,
+      "execution_time_ms": 79.61,
       "error": null
     },
     {
@@ -952,7 +952,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 16.67,
-      "execution_time_ms": 95.33,
+      "execution_time_ms": 93.04,
       "error": null
     },
     {
@@ -965,8 +965,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 100.0,
-      "execution_time_ms": 63.05,
+      "mutation_score": 66.67,
+      "execution_time_ms": 59.5,
       "error": null
     },
     {
@@ -979,8 +979,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 60.0,
-      "execution_time_ms": 59.77,
+      "mutation_score": 66.67,
+      "execution_time_ms": 60.97,
       "error": null
     },
     {
@@ -993,8 +993,8 @@
       "branch_cover_rate": 66.67,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 59.42,
+      "mutation_score": 12.5,
+      "execution_time_ms": 75.72,
       "error": null
     },
     {
@@ -1007,8 +1007,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 53.44,
+      "mutation_score": 75.0,
+      "execution_time_ms": 52.47,
       "error": null
     },
     {
@@ -1022,7 +1022,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 49.2,
+      "execution_time_ms": 67.11,
       "error": null
     },
     {
@@ -1036,7 +1036,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 77.94,
+      "execution_time_ms": 71.38,
       "error": null
     },
     {
@@ -1050,7 +1050,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 50.0,
-      "execution_time_ms": 84.71,
+      "execution_time_ms": 68.99,
       "error": null
     },
     {
@@ -1063,8 +1063,8 @@
       "branch_cover_rate": 66.67,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 100.0,
-      "execution_time_ms": 83.02,
+      "mutation_score": 75.0,
+      "execution_time_ms": 63.46,
       "error": null
     },
     {
@@ -1078,7 +1078,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 65.09,
+      "execution_time_ms": 53.5,
       "error": null
     },
     {
@@ -1092,7 +1092,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 73.7,
+      "execution_time_ms": 58.84,
       "error": null
     },
     {
@@ -1106,7 +1106,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 50.0,
-      "execution_time_ms": 55.53,
+      "execution_time_ms": 52.05,
       "error": null
     },
     {
@@ -1120,7 +1120,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 65.2,
+      "execution_time_ms": 58.03,
       "error": null
     },
     {
@@ -1129,12 +1129,12 @@
       "task_id": "TestGenEval/scikit-learn__scikit-learn-10382::_multimetric_score",
       "entry_point": "_multimetric_score",
       "compilation_ok": true,
-      "line_cover_rate": 14.29,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 35.71,
+      "branch_cover_rate": 37.5,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 75.42,
+      "mutation_score": 25.0,
+      "execution_time_ms": 74.96,
       "error": null
     },
     {
@@ -1145,10 +1145,10 @@
       "compilation_ok": true,
       "line_cover_rate": 100.0,
       "branch_cover_rate": 100.0,
-      "test_count": 2,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 20.0,
-      "execution_time_ms": 77.15,
+      "mutation_score": 25.0,
+      "execution_time_ms": 67.07,
       "error": null
     },
     {
@@ -1157,12 +1157,12 @@
       "task_id": "TestGenEval/pydata__xarray-3151::_check_shape_tile_ids",
       "entry_point": "_check_shape_tile_ids",
       "compilation_ok": true,
-      "line_cover_rate": 9.09,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 90.91,
+      "branch_cover_rate": 87.5,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 85.99,
+      "mutation_score": 85.71,
+      "execution_time_ms": 85.0,
       "error": null
     },
     {
@@ -1175,8 +1175,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 100.0,
-      "execution_time_ms": 53.27,
+      "mutation_score": 66.67,
+      "execution_time_ms": 61.91,
       "error": null
     },
     {
@@ -1190,7 +1190,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 79.49,
+      "execution_time_ms": 69.71,
       "error": null
     },
     {
@@ -1203,8 +1203,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 70.75,
+      "mutation_score": 28.57,
+      "execution_time_ms": 68.04,
       "error": null
     },
     {
@@ -1217,8 +1217,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 33.33,
-      "execution_time_ms": 60.88,
+      "mutation_score": 50.0,
+      "execution_time_ms": 53.94,
       "error": null
     },
     {
@@ -1227,12 +1227,12 @@
       "task_id": "TestGenEval/pydata__xarray-7003::_check_dim_compat",
       "entry_point": "_check_dim_compat",
       "compilation_ok": true,
-      "line_cover_rate": 14.29,
-      "branch_cover_rate": 0.0,
+      "line_cover_rate": 57.14,
+      "branch_cover_rate": 50.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 97.66,
+      "execution_time_ms": 102.02,
       "error": null
     },
     {
@@ -1245,8 +1245,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 58.03,
+      "mutation_score": 33.33,
+      "execution_time_ms": 61.77,
       "error": null
     },
     {
@@ -1255,12 +1255,12 @@
       "task_id": "TestGenEval/django__django-11695::url_params_from_lookup_dict",
       "entry_point": "url_params_from_lookup_dict",
       "compilation_ok": true,
-      "line_cover_rate": 25.0,
-      "branch_cover_rate": 10.0,
-      "test_count": 1,
+      "line_cover_rate": 75.0,
+      "branch_cover_rate": 70.0,
+      "test_count": 6,
       "test_compilation_rate": 100.0,
-      "mutation_score": 20.0,
-      "execution_time_ms": 68.6,
+      "mutation_score": 33.33,
+      "execution_time_ms": 74.11,
       "error": null
     },
     {
@@ -1274,7 +1274,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 76.35,
+      "execution_time_ms": 68.22,
       "error": null
     },
     {
@@ -1283,12 +1283,12 @@
       "task_id": "TestGenEval/pydata__xarray-4802::safe_setitem",
       "entry_point": "safe_setitem",
       "compilation_ok": true,
-      "line_cover_rate": 25.0,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 75.0,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 74.14,
+      "mutation_score": 50.0,
+      "execution_time_ms": 73.22,
       "error": null
     },
     {
@@ -1302,7 +1302,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 58.79,
+      "execution_time_ms": 48.82,
       "error": null
     },
     {
@@ -1316,7 +1316,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 55.98,
+      "execution_time_ms": 52.2,
       "error": null
     },
     {
@@ -1330,7 +1330,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 50.0,
-      "execution_time_ms": 49.56,
+      "execution_time_ms": 48.3,
       "error": null
     },
     {
@@ -1343,8 +1343,8 @@
       "branch_cover_rate": 33.33,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 59.97,
+      "mutation_score": 25.0,
+      "execution_time_ms": 59.0,
       "error": null
     },
     {
@@ -1358,7 +1358,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 56.76,
+      "execution_time_ms": 57.84,
       "error": null
     },
     {
@@ -1372,7 +1372,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 61.67,
+      "execution_time_ms": 60.58,
       "error": null
     },
     {
@@ -1385,8 +1385,8 @@
       "branch_cover_rate": 66.67,
       "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 66.0,
+      "mutation_score": 50.0,
+      "execution_time_ms": 63.58,
       "error": null
     },
     {
@@ -1399,8 +1399,8 @@
       "branch_cover_rate": 75.0,
       "test_count": 5,
       "test_compilation_rate": 100.0,
-      "mutation_score": 25.0,
-      "execution_time_ms": 81.78,
+      "mutation_score": 37.5,
+      "execution_time_ms": 83.27,
       "error": null
     },
     {
@@ -1413,8 +1413,8 @@
       "branch_cover_rate": 60.0,
       "test_count": 6,
       "test_compilation_rate": 100.0,
-      "mutation_score": 18.18,
-      "execution_time_ms": 168.35,
+      "mutation_score": 16.67,
+      "execution_time_ms": 147.96,
       "error": null
     },
     {
@@ -1428,7 +1428,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 77.33,
+      "execution_time_ms": 82.16,
       "error": null
     },
     {
@@ -1437,12 +1437,12 @@
       "task_id": "TestGenEval/sympy__sympy-23021::compogen",
       "entry_point": "compogen",
       "compilation_ok": true,
-      "line_cover_rate": 16.67,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 50.0,
+      "branch_cover_rate": 50.0,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 76.22,
+      "mutation_score": 33.33,
+      "execution_time_ms": 82.01,
       "error": null
     },
     {
@@ -1451,12 +1451,12 @@
       "task_id": "TestGenEval/sympy__sympy-15596::_update_args",
       "entry_point": "_update_args",
       "compilation_ok": true,
-      "line_cover_rate": 25.0,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 50.0,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 49.45,
+      "execution_time_ms": 64.84,
       "error": null
     },
     {
@@ -1469,8 +1469,8 @@
       "branch_cover_rate": 0.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 91.38,
+      "mutation_score": 8.33,
+      "execution_time_ms": 85.26,
       "error": null
     },
     {
@@ -1483,8 +1483,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 50.0,
-      "execution_time_ms": 101.87,
+      "mutation_score": 62.5,
+      "execution_time_ms": 75.58,
       "error": null
     },
     {
@@ -1498,7 +1498,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 92.49,
+      "execution_time_ms": 88.12,
       "error": null
     },
     {
@@ -1512,7 +1512,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 89.44,
+      "execution_time_ms": 50.3,
       "error": null
     },
     {
@@ -1525,8 +1525,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 57.14,
-      "execution_time_ms": 60.31,
+      "mutation_score": 66.67,
+      "execution_time_ms": 59.66,
       "error": null
     },
     {
@@ -1540,7 +1540,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 58.88,
+      "execution_time_ms": 53.86,
       "error": null
     },
     {
@@ -1554,7 +1554,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 63.3,
+      "execution_time_ms": 52.37,
       "error": null
     },
     {
@@ -1567,8 +1567,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 77.78,
-      "execution_time_ms": 74.52,
+      "mutation_score": 81.82,
+      "execution_time_ms": 71.79,
       "error": null
     },
     {
@@ -1582,7 +1582,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 57.24,
+      "execution_time_ms": 61.67,
       "error": null
     },
     {
@@ -1596,7 +1596,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 60.73,
+      "execution_time_ms": 50.38,
       "error": null
     },
     {
@@ -1610,7 +1610,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 56.89,
+      "execution_time_ms": 53.19,
       "error": null
     },
     {
@@ -1623,8 +1623,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 71.43,
-      "execution_time_ms": 83.68,
+      "mutation_score": 80.0,
+      "execution_time_ms": 746.29,
       "error": null
     },
     {
@@ -1638,7 +1638,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 73.17,
+      "execution_time_ms": 90.93,
       "error": null
     },
     {
@@ -1652,7 +1652,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 69.52,
+      "execution_time_ms": 71.61,
       "error": null
     },
     {
@@ -1666,7 +1666,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 407.98,
+      "execution_time_ms": 748.26,
       "error": null
     },
     {
@@ -1680,7 +1680,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 516.48,
+      "execution_time_ms": 71.49,
       "error": null
     },
     {
@@ -1694,7 +1694,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 63.16,
+      "execution_time_ms": 91.15,
       "error": null
     },
     {
@@ -1708,7 +1708,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 44.43,
+      "execution_time_ms": 52.28,
       "error": null
     },
     {
@@ -1721,8 +1721,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 71.43,
-      "execution_time_ms": 54.27,
+      "mutation_score": 75.0,
+      "execution_time_ms": 53.6,
       "error": null
     },
     {
@@ -1735,8 +1735,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 75.0,
-      "execution_time_ms": 87.98,
+      "mutation_score": 77.78,
+      "execution_time_ms": 58.66,
       "error": null
     },
     {
@@ -1750,7 +1750,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 8.33,
-      "execution_time_ms": 80.08,
+      "execution_time_ms": 79.23,
       "error": null
     },
     {
@@ -1763,8 +1763,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 6,
       "test_compilation_rate": 100.0,
-      "mutation_score": 60.0,
-      "execution_time_ms": 253.09,
+      "mutation_score": 71.43,
+      "execution_time_ms": 100.09,
       "error": null
     },
     {
@@ -1778,7 +1778,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 85.25,
+      "execution_time_ms": 87.09,
       "error": null
     },
     {
@@ -1792,7 +1792,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 48.13,
+      "execution_time_ms": 74.01,
       "error": null
     },
     {
@@ -1806,7 +1806,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 42.66,
+      "execution_time_ms": 48.1,
       "error": null
     },
     {
@@ -1820,7 +1820,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 93.57,
+      "execution_time_ms": 93.96,
       "error": null
     },
     {
@@ -1834,7 +1834,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 91.67,
-      "execution_time_ms": 2369.89,
+      "execution_time_ms": 2133.18,
       "error": null
     },
     {
@@ -1848,7 +1848,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 52.59,
+      "execution_time_ms": 59.32,
       "error": null
     },
     {
@@ -1862,7 +1862,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 39.61,
+      "execution_time_ms": 47.62,
       "error": null
     },
     {
@@ -1876,7 +1876,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 50.2,
+      "execution_time_ms": 51.1,
       "error": null
     },
     {
@@ -1890,7 +1890,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 50.94,
+      "execution_time_ms": 54.35,
       "error": null
     },
     {
@@ -1903,8 +1903,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 47.86,
+      "mutation_score": 75.0,
+      "execution_time_ms": 46.28,
       "error": null
     },
     {
@@ -1918,7 +1918,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 66.67,
-      "execution_time_ms": 75.84,
+      "execution_time_ms": 77.16,
       "error": null
     },
     {
@@ -1932,7 +1932,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 6822.02,
+      "execution_time_ms": 5694.78,
       "error": null
     },
     {
@@ -1945,8 +1945,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 53.12,
+      "mutation_score": 33.33,
+      "execution_time_ms": 47.78,
       "error": null
     },
     {
@@ -1960,7 +1960,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 48.35,
+      "execution_time_ms": 39.74,
       "error": null
     },
     {
@@ -1973,8 +1973,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 73.74,
+      "mutation_score": 75.0,
+      "execution_time_ms": 57.01,
       "error": null
     },
     {
@@ -1988,7 +1988,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 16.67,
-      "execution_time_ms": 78.0,
+      "execution_time_ms": 65.98,
       "error": null
     },
     {
@@ -2001,8 +2001,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 83.33,
-      "execution_time_ms": 68.74,
+      "mutation_score": 85.71,
+      "execution_time_ms": 67.1,
       "error": null
     },
     {
@@ -2016,7 +2016,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 90.09,
+      "execution_time_ms": 82.09,
       "error": null
     },
     {
@@ -2030,7 +2030,7 @@
       "test_count": 6,
       "test_compilation_rate": 100.0,
       "mutation_score": 91.67,
-      "execution_time_ms": 5872.75,
+      "execution_time_ms": 5263.43,
       "error": null
     },
     {
@@ -2043,8 +2043,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 90.0,
-      "execution_time_ms": 82.19,
+      "mutation_score": 91.67,
+      "execution_time_ms": 85.45,
       "error": null
     },
     {
@@ -2058,7 +2058,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 77.85,
+      "execution_time_ms": 45.21,
       "error": null
     },
     {
@@ -2072,7 +2072,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 46.27,
+      "execution_time_ms": 46.61,
       "error": null
     },
     {
@@ -2081,12 +2081,12 @@
       "task_id": "HumanEval/43",
       "entry_point": "pairs_sum_to_zero",
       "compilation_ok": true,
-      "line_cover_rate": 20.0,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 229.59,
+      "mutation_score": 55.56,
+      "execution_time_ms": 59.04,
       "error": null
     },
     {
@@ -2100,7 +2100,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 6149.67,
+      "execution_time_ms": 3859.73,
       "error": null
     },
     {
@@ -2114,7 +2114,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 905.02,
+      "execution_time_ms": 196.68,
       "error": null
     },
     {
@@ -2128,7 +2128,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 176.91,
+      "execution_time_ms": 104.83,
       "error": null
     },
     {
@@ -2142,7 +2142,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 91.67,
-      "execution_time_ms": 77.51,
+      "execution_time_ms": 67.11,
       "error": null
     },
     {
@@ -2155,8 +2155,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 97.41,
+      "mutation_score": 75.0,
+      "execution_time_ms": 56.93,
       "error": null
     },
     {
@@ -2170,7 +2170,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 82.01,
+      "execution_time_ms": 77.4,
       "error": null
     },
     {
@@ -2184,7 +2184,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 33.33,
-      "execution_time_ms": 102.68,
+      "execution_time_ms": 73.79,
       "error": null
     },
     {
@@ -2197,8 +2197,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 60.0,
-      "execution_time_ms": 58.46,
+      "mutation_score": 71.43,
+      "execution_time_ms": 49.99,
       "error": null
     },
     {
@@ -2211,8 +2211,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 75.0,
-      "execution_time_ms": 58.23,
+      "mutation_score": 83.33,
+      "execution_time_ms": 52.56,
       "error": null
     },
     {
@@ -2226,7 +2226,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 52.72,
+      "execution_time_ms": 40.46,
       "error": null
     },
     {
@@ -2240,7 +2240,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 47.68,
+      "execution_time_ms": 44.04,
       "error": null
     },
     {
@@ -2254,7 +2254,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 447.98,
+      "execution_time_ms": 450.66,
       "error": null
     },
     {
@@ -2268,7 +2268,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 78.27,
+      "execution_time_ms": 66.17,
       "error": null
     },
     {
@@ -2282,7 +2282,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 55.06,
+      "execution_time_ms": 53.02,
       "error": null
     },
     {
@@ -2296,7 +2296,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 59.31,
+      "execution_time_ms": 56.2,
       "error": null
     },
     {
@@ -2310,7 +2310,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 91.67,
-      "execution_time_ms": 86.73,
+      "execution_time_ms": 83.14,
       "error": null
     },
     {
@@ -2324,7 +2324,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 44.89,
+      "execution_time_ms": 43.8,
       "error": null
     },
     {
@@ -2338,7 +2338,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 75.63,
+      "execution_time_ms": 64.74,
       "error": null
     },
     {
@@ -2352,7 +2352,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 58.3,
+      "execution_time_ms": 47.39,
       "error": null
     },
     {
@@ -2366,7 +2366,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 653.65,
+      "execution_time_ms": 587.87,
       "error": null
     },
     {
@@ -2375,12 +2375,12 @@
       "task_id": "HumanEval/64",
       "entry_point": "vowels_count",
       "compilation_ok": true,
-      "line_cover_rate": 50.0,
+      "line_cover_rate": 66.67,
       "branch_cover_rate": 0.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 74.28,
+      "execution_time_ms": 73.23,
       "error": null
     },
     {
@@ -2393,8 +2393,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 83.33,
-      "execution_time_ms": 66.76,
+      "mutation_score": 87.5,
+      "execution_time_ms": 58.78,
       "error": null
     },
     {
@@ -2408,7 +2408,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 54.54,
+      "execution_time_ms": 51.95,
       "error": null
     },
     {
@@ -2422,7 +2422,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 59.69,
+      "execution_time_ms": 61.06,
       "error": null
     },
     {
@@ -2435,8 +2435,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 85.71,
-      "execution_time_ms": 83.31,
+      "mutation_score": 90.0,
+      "execution_time_ms": 69.8,
       "error": null
     },
     {
@@ -2449,8 +2449,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 90.0,
-      "execution_time_ms": 85.19,
+      "mutation_score": 90.91,
+      "execution_time_ms": 77.29,
       "error": null
     },
     {
@@ -2463,8 +2463,8 @@
       "branch_cover_rate": 75.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 77.36,
+      "mutation_score": 33.33,
+      "execution_time_ms": 62.55,
       "error": null
     },
     {
@@ -2478,7 +2478,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 90.3,
+      "execution_time_ms": 74.89,
       "error": null
     },
     {
@@ -2487,12 +2487,12 @@
       "task_id": "HumanEval/72",
       "entry_point": "will_it_fly",
       "compilation_ok": true,
-      "line_cover_rate": 11.11,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 101.85,
+      "mutation_score": 75.0,
+      "execution_time_ms": 84.17,
       "error": null
     },
     {
@@ -2506,7 +2506,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 102.95,
+      "execution_time_ms": 71.19,
       "error": null
     },
     {
@@ -2519,8 +2519,8 @@
       "branch_cover_rate": 83.33,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 88.55,
+      "mutation_score": 12.5,
+      "execution_time_ms": 76.55,
       "error": null
     },
     {
@@ -2534,7 +2534,7 @@
       "test_count": 0,
       "test_compilation_rate": 0.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 7094.36,
+      "execution_time_ms": 6212.39,
       "error": null
     },
     {
@@ -2547,8 +2547,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 77.78,
-      "execution_time_ms": 5630.5,
+      "mutation_score": 81.82,
+      "execution_time_ms": 5312.94,
       "error": null
     },
     {
@@ -2561,8 +2561,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 20.0,
-      "execution_time_ms": 47.68,
+      "mutation_score": 33.33,
+      "execution_time_ms": 54.77,
       "error": null
     },
     {
@@ -2571,12 +2571,12 @@
       "task_id": "HumanEval/78",
       "entry_point": "hex_key",
       "compilation_ok": true,
-      "line_cover_rate": 50.0,
-      "branch_cover_rate": 0.0,
+      "line_cover_rate": 83.33,
+      "branch_cover_rate": 75.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 217.83,
+      "mutation_score": 25.0,
+      "execution_time_ms": 75.41,
       "error": null
     },
     {
@@ -2590,7 +2590,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 50.49,
+      "execution_time_ms": 53.83,
       "error": null
     },
     {
@@ -2599,12 +2599,12 @@
       "task_id": "HumanEval/80",
       "entry_point": "is_happy",
       "compilation_ok": true,
-      "line_cover_rate": 16.67,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 72.35,
+      "mutation_score": 58.33,
+      "execution_time_ms": 67.58,
       "error": null
     },
     {
@@ -2618,7 +2618,7 @@
       "test_count": 14,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 153.25,
+      "execution_time_ms": 136.19,
       "error": null
     },
     {
@@ -2632,7 +2632,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 91.67,
-      "execution_time_ms": 77.6,
+      "execution_time_ms": 71.33,
       "error": null
     },
     {
@@ -2646,7 +2646,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 58.19,
+      "execution_time_ms": 193.09,
       "error": null
     },
     {
@@ -2660,7 +2660,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 45.28,
+      "execution_time_ms": 56.67,
       "error": null
     },
     {
@@ -2671,10 +2671,10 @@
       "compilation_ok": true,
       "line_cover_rate": 100.0,
       "branch_cover_rate": 100.0,
-      "test_count": 1,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 60.52,
+      "mutation_score": 100.0,
+      "execution_time_ms": 49.93,
       "error": null
     },
     {
@@ -2687,8 +2687,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 50.0,
-      "execution_time_ms": 52.08,
+      "mutation_score": 66.67,
+      "execution_time_ms": 45.7,
       "error": null
     },
     {
@@ -2697,12 +2697,12 @@
       "task_id": "HumanEval/87",
       "entry_point": "get_row",
       "compilation_ok": true,
-      "line_cover_rate": 50.0,
-      "branch_cover_rate": 50.0,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 73.77,
+      "mutation_score": 20.0,
+      "execution_time_ms": 70.87,
       "error": null
     },
     {
@@ -2715,8 +2715,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 70.48,
+      "mutation_score": 70.0,
+      "execution_time_ms": 57.54,
       "error": null
     },
     {
@@ -2729,8 +2729,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 80.07,
+      "mutation_score": 9.09,
+      "execution_time_ms": 81.42,
       "error": null
     },
     {
@@ -2739,12 +2739,12 @@
       "task_id": "HumanEval/90",
       "entry_point": "next_smallest",
       "compilation_ok": true,
-      "line_cover_rate": 50.0,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 65.64,
+      "mutation_score": 100.0,
+      "execution_time_ms": 55.45,
       "error": null
     },
     {
@@ -2758,7 +2758,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 59.0,
+      "execution_time_ms": 63.3,
       "error": null
     },
     {
@@ -2771,8 +2771,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 63.64,
-      "execution_time_ms": 89.72,
+      "mutation_score": 66.67,
+      "execution_time_ms": 70.93,
       "error": null
     },
     {
@@ -2786,7 +2786,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 65.41,
+      "execution_time_ms": 72.03,
       "error": null
     },
     {
@@ -2795,12 +2795,12 @@
       "task_id": "HumanEval/94",
       "entry_point": "skjkasdkd",
       "compilation_ok": true,
-      "line_cover_rate": 25.0,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 5,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 83.64,
+      "mutation_score": 91.67,
+      "execution_time_ms": 84.0,
       "error": null
     },
     {
@@ -2809,12 +2809,12 @@
       "task_id": "HumanEval/95",
       "entry_point": "check_dict_case",
       "compilation_ok": true,
-      "line_cover_rate": 5.56,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 6,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 95.82,
+      "mutation_score": 91.67,
+      "execution_time_ms": 100.54,
       "error": null
     },
     {
@@ -2828,7 +2828,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 67.39,
+      "execution_time_ms": 66.56,
       "error": null
     },
     {
@@ -2842,7 +2842,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 51.88,
+      "execution_time_ms": 49.51,
       "error": null
     },
     {
@@ -2851,12 +2851,12 @@
       "task_id": "HumanEval/98",
       "entry_point": "count_upper",
       "compilation_ok": true,
-      "line_cover_rate": 40.0,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 80.0,
+      "branch_cover_rate": 50.0,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 57.86,
+      "mutation_score": 25.0,
+      "execution_time_ms": 61.57,
       "error": null
     },
     {
@@ -2865,12 +2865,12 @@
       "task_id": "HumanEval/99",
       "entry_point": "closest_integer",
       "compilation_ok": true,
-      "line_cover_rate": 8.33,
-      "branch_cover_rate": 0.0,
+      "line_cover_rate": 16.67,
+      "branch_cover_rate": 10.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 84.99,
+      "execution_time_ms": 81.24,
       "error": null
     },
     {
@@ -2884,7 +2884,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 82.38,
+      "execution_time_ms": 122.6,
       "error": null
     },
     {
@@ -2897,8 +2897,8 @@
       "branch_cover_rate": 83.33,
       "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 33.33,
-      "execution_time_ms": 76.96,
+      "mutation_score": 60.0,
+      "execution_time_ms": 83.83,
       "error": null
     },
     {
@@ -2911,8 +2911,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 90.91,
-      "execution_time_ms": 104.22,
+      "mutation_score": 91.67,
+      "execution_time_ms": 70.97,
       "error": null
     },
     {
@@ -2925,8 +2925,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 81.82,
-      "execution_time_ms": 111.54,
+      "mutation_score": 83.33,
+      "execution_time_ms": 200.15,
       "error": null
     },
     {
@@ -2940,7 +2940,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 63.98,
+      "execution_time_ms": 75.12,
       "error": null
     },
     {
@@ -2954,7 +2954,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 50.0,
-      "execution_time_ms": 101.02,
+      "execution_time_ms": 90.63,
       "error": null
     },
     {
@@ -2968,7 +2968,7 @@
       "test_count": 5,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 97.53,
+      "execution_time_ms": 86.09,
       "error": null
     },
     {
@@ -2982,7 +2982,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 342.23,
+      "execution_time_ms": 362.5,
       "error": null
     },
     {
@@ -2996,7 +2996,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 50.0,
-      "execution_time_ms": 106.11,
+      "execution_time_ms": 87.35,
       "error": null
     },
     {
@@ -3010,7 +3010,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 81.95,
+      "execution_time_ms": 103.56,
       "error": null
     },
     {
@@ -3024,7 +3024,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 110.17,
+      "execution_time_ms": 116.49,
       "error": null
     },
     {
@@ -3037,8 +3037,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 6,
       "test_compilation_rate": 100.0,
-      "mutation_score": 70.0,
-      "execution_time_ms": 100.13,
+      "mutation_score": 72.73,
+      "execution_time_ms": 104.3,
       "error": null
     },
     {
@@ -3047,12 +3047,12 @@
       "task_id": "HumanEval/112",
       "entry_point": "reverse_delete",
       "compilation_ok": true,
-      "line_cover_rate": 50.0,
-      "branch_cover_rate": 50.0,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 64.42,
+      "mutation_score": 50.0,
+      "execution_time_ms": 62.02,
       "error": null
     },
     {
@@ -3066,7 +3066,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 111.13,
+      "execution_time_ms": 82.1,
       "error": null
     },
     {
@@ -3079,8 +3079,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 84.59,
+      "mutation_score": 70.0,
+      "execution_time_ms": 88.5,
       "error": null
     },
     {
@@ -3093,8 +3093,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 76.08,
+      "mutation_score": 50.0,
+      "execution_time_ms": 58.61,
       "error": null
     },
     {
@@ -3107,8 +3107,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 48.85,
+      "mutation_score": 33.33,
+      "execution_time_ms": 48.31,
       "error": null
     },
     {
@@ -3122,7 +3122,7 @@
       "test_count": 5,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 87.14,
+      "execution_time_ms": 84.43,
       "error": null
     },
     {
@@ -3131,12 +3131,12 @@
       "task_id": "HumanEval/118",
       "entry_point": "get_closest_vowel",
       "compilation_ok": true,
-      "line_cover_rate": 100.0,
-      "branch_cover_rate": 100.0,
-      "test_count": 5,
+      "line_cover_rate": 75.0,
+      "branch_cover_rate": 62.5,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 109.39,
+      "mutation_score": 16.67,
+      "execution_time_ms": 195.93,
       "error": null
     },
     {
@@ -3145,12 +3145,12 @@
       "task_id": "HumanEval/119",
       "entry_point": "match_parens",
       "compilation_ok": true,
-      "line_cover_rate": 9.09,
+      "line_cover_rate": 45.45,
       "branch_cover_rate": 0.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 96.07,
+      "execution_time_ms": 109.86,
       "error": null
     },
     {
@@ -3163,8 +3163,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 50.0,
-      "execution_time_ms": 58.4,
+      "mutation_score": 75.0,
+      "execution_time_ms": 70.74,
       "error": null
     },
     {
@@ -3177,8 +3177,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 73.3,
+      "mutation_score": 10.0,
+      "execution_time_ms": 57.6,
       "error": null
     },
     {
@@ -3191,8 +3191,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 67.74,
+      "mutation_score": 75.0,
+      "execution_time_ms": 62.12,
       "error": null
     },
     {
@@ -3206,7 +3206,7 @@
       "test_count": 5,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 3195.85,
+      "execution_time_ms": 2935.81,
       "error": null
     },
     {
@@ -3220,7 +3220,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 158.8,
+      "execution_time_ms": 113.38,
       "error": null
     },
     {
@@ -3234,7 +3234,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 148.74,
+      "execution_time_ms": 104.98,
       "error": null
     },
     {
@@ -3248,7 +3248,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 25.0,
-      "execution_time_ms": 201.69,
+      "execution_time_ms": 104.48,
       "error": null
     },
     {
@@ -3257,12 +3257,12 @@
       "task_id": "HumanEval/127",
       "entry_point": "intersection",
       "compilation_ok": true,
-      "line_cover_rate": 7.14,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 100.0,
+      "branch_cover_rate": 100.0,
+      "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 224.91,
+      "mutation_score": 83.33,
+      "execution_time_ms": 101.25,
       "error": null
     },
     {
@@ -3275,8 +3275,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 57.14,
-      "execution_time_ms": 72.71,
+      "mutation_score": 70.0,
+      "execution_time_ms": 74.04,
       "error": null
     },
     {
@@ -3285,12 +3285,12 @@
       "task_id": "HumanEval/129",
       "entry_point": "minPath",
       "compilation_ok": true,
-      "line_cover_rate": 4.76,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 52.38,
+      "branch_cover_rate": 38.89,
+      "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 114.49,
+      "mutation_score": 8.33,
+      "execution_time_ms": 279.07,
       "error": null
     },
     {
@@ -3304,7 +3304,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 233.54,
+      "execution_time_ms": 242.13,
       "error": null
     },
     {
@@ -3318,7 +3318,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 85.35,
+      "execution_time_ms": 83.52,
       "error": null
     },
     {
@@ -3327,12 +3327,12 @@
       "task_id": "HumanEval/132",
       "entry_point": "is_nested",
       "compilation_ok": true,
-      "line_cover_rate": 100.0,
-      "branch_cover_rate": 100.0,
-      "test_count": 2,
+      "line_cover_rate": 73.33,
+      "branch_cover_rate": 50.0,
+      "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 41.67,
-      "execution_time_ms": 88.34,
+      "mutation_score": 8.33,
+      "execution_time_ms": 277.46,
       "error": null
     },
     {
@@ -3346,7 +3346,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 57.69,
+      "execution_time_ms": 104.97,
       "error": null
     },
     {
@@ -3359,8 +3359,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 77.78,
-      "execution_time_ms": 58.35,
+      "mutation_score": 80.0,
+      "execution_time_ms": 63.42,
       "error": null
     },
     {
@@ -3373,8 +3373,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 70.0,
-      "execution_time_ms": 74.3,
+      "mutation_score": 72.73,
+      "execution_time_ms": 83.26,
       "error": null
     },
     {
@@ -3388,7 +3388,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 83.7,
+      "execution_time_ms": 66.39,
       "error": null
     },
     {
@@ -3401,8 +3401,8 @@
       "branch_cover_rate": 75.0,
       "test_count": 5,
       "test_compilation_rate": 100.0,
-      "mutation_score": 28.57,
-      "execution_time_ms": 109.95,
+      "mutation_score": 44.44,
+      "execution_time_ms": 90.67,
       "error": null
     },
     {
@@ -3415,8 +3415,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 75.0,
-      "execution_time_ms": 63.84,
+      "mutation_score": 77.78,
+      "execution_time_ms": 58.24,
       "error": null
     },
     {
@@ -3429,8 +3429,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 85.71,
-      "execution_time_ms": 58.06,
+      "mutation_score": 87.5,
+      "execution_time_ms": 54.83,
       "error": null
     },
     {
@@ -3439,12 +3439,12 @@
       "task_id": "HumanEval/140",
       "entry_point": "fix_spaces",
       "compilation_ok": true,
-      "line_cover_rate": 100.0,
-      "branch_cover_rate": 100.0,
-      "test_count": 7,
+      "line_cover_rate": 61.11,
+      "branch_cover_rate": 58.33,
+      "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 83.33,
-      "execution_time_ms": 140.39,
+      "mutation_score": 50.0,
+      "execution_time_ms": 105.08,
       "error": null
     },
     {
@@ -3457,8 +3457,8 @@
       "branch_cover_rate": 30.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 33.33,
-      "execution_time_ms": 120.11,
+      "mutation_score": 25.0,
+      "execution_time_ms": 98.93,
       "error": null
     },
     {
@@ -3467,12 +3467,12 @@
       "task_id": "HumanEval/142",
       "entry_point": "sum_squares",
       "compilation_ok": true,
-      "line_cover_rate": 25.0,
-      "branch_cover_rate": 0.0,
-      "test_count": 1,
+      "line_cover_rate": 87.5,
+      "branch_cover_rate": 83.33,
+      "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 119.74,
+      "mutation_score": 58.33,
+      "execution_time_ms": 148.48,
       "error": null
     },
     {
@@ -3486,7 +3486,7 @@
       "test_count": 6,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 102.41,
+      "execution_time_ms": 99.97,
       "error": null
     },
     {
@@ -3500,7 +3500,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 102.64,
+      "execution_time_ms": 96.67,
       "error": null
     },
     {
@@ -3513,8 +3513,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 50.0,
-      "execution_time_ms": 219.75,
+      "mutation_score": 58.33,
+      "execution_time_ms": 96.94,
       "error": null
     },
     {
@@ -3527,8 +3527,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 148.31,
+      "mutation_score": 83.33,
+      "execution_time_ms": 93.26,
       "error": null
     },
     {
@@ -3542,7 +3542,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 107.95,
+      "execution_time_ms": 94.18,
       "error": null
     },
     {
@@ -3556,7 +3556,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 8.33,
-      "execution_time_ms": 141.47,
+      "execution_time_ms": 102.0,
       "error": null
     },
     {
@@ -3569,8 +3569,8 @@
       "branch_cover_rate": 50.0,
       "test_count": 2,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 119.64,
+      "mutation_score": 20.0,
+      "execution_time_ms": 65.79,
       "error": null
     },
     {
@@ -3583,8 +3583,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 50.0,
-      "execution_time_ms": 110.73,
+      "mutation_score": 66.67,
+      "execution_time_ms": 86.48,
       "error": null
     },
     {
@@ -3597,8 +3597,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 79.78,
+      "mutation_score": 8.33,
+      "execution_time_ms": 68.92,
       "error": null
     },
     {
@@ -3611,8 +3611,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
-      "mutation_score": 0.0,
-      "execution_time_ms": 75.67,
+      "mutation_score": 50.0,
+      "execution_time_ms": 52.22,
       "error": null
     },
     {
@@ -3626,7 +3626,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 120.95,
+      "execution_time_ms": 97.84,
       "error": null
     },
     {
@@ -3640,7 +3640,7 @@
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 123.45,
+      "execution_time_ms": 100.37,
       "error": null
     },
     {
@@ -3654,7 +3654,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 91.27,
+      "execution_time_ms": 85.7,
       "error": null
     },
     {
@@ -3668,7 +3668,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 50.0,
-      "execution_time_ms": 6396.03,
+      "execution_time_ms": 3988.5,
       "error": null
     },
     {
@@ -3682,7 +3682,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 25.0,
-      "execution_time_ms": 71.24,
+      "execution_time_ms": 67.3,
       "error": null
     },
     {
@@ -3696,7 +3696,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 49.21,
+      "execution_time_ms": 53.44,
       "error": null
     },
     {
@@ -3709,8 +3709,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 83.33,
-      "execution_time_ms": 70.68,
+      "mutation_score": 87.5,
+      "execution_time_ms": 67.42,
       "error": null
     },
     {
@@ -3719,12 +3719,12 @@
       "task_id": "HumanEval/160",
       "entry_point": "do_algebra",
       "compilation_ok": true,
-      "line_cover_rate": 25.0,
+      "line_cover_rate": 50.0,
       "branch_cover_rate": 0.0,
       "test_count": 1,
       "test_compilation_rate": 100.0,
       "mutation_score": 0.0,
-      "execution_time_ms": 219.23,
+      "execution_time_ms": 189.19,
       "error": null
     },
     {
@@ -3737,8 +3737,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 5,
       "test_compilation_rate": 100.0,
-      "mutation_score": 66.67,
-      "execution_time_ms": 93.55,
+      "mutation_score": 72.73,
+      "execution_time_ms": 80.36,
       "error": null
     },
     {
@@ -3752,7 +3752,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 51.76,
+      "execution_time_ms": 57.14,
       "error": null
     },
     {
@@ -3765,8 +3765,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 75.0,
-      "execution_time_ms": 57.82,
+      "mutation_score": 77.78,
+      "execution_time_ms": 56.0,
       "error": null
     },
     {
@@ -3780,7 +3780,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 106.07,
+      "execution_time_ms": 105.19,
       "error": null
     },
     {
@@ -3794,7 +3794,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 61.89,
+      "execution_time_ms": 52.89,
       "error": null
     },
     {
@@ -3808,7 +3808,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 25.0,
-      "execution_time_ms": 85.09,
+      "execution_time_ms": 87.47,
       "error": null
     },
     {
@@ -3821,8 +3821,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 4,
       "test_compilation_rate": 100.0,
-      "mutation_score": 80.0,
-      "execution_time_ms": 75.02,
+      "mutation_score": 83.33,
+      "execution_time_ms": 78.67,
       "error": null
     },
     {
@@ -3836,7 +3836,7 @@
       "test_count": 8,
       "test_compilation_rate": 100.0,
       "mutation_score": 58.33,
-      "execution_time_ms": 94.96,
+      "execution_time_ms": 96.63,
       "error": null
     },
     {
@@ -3850,7 +3850,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 152.86,
+      "execution_time_ms": 172.94,
       "error": null
     },
     {
@@ -3864,7 +3864,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 169.01,
+      "execution_time_ms": 176.2,
       "error": null
     },
     {
@@ -3878,7 +3878,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 16.67,
-      "execution_time_ms": 81.69,
+      "execution_time_ms": 184.52,
       "error": null
     },
     {
@@ -3892,7 +3892,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 79.31,
+      "execution_time_ms": 88.84,
       "error": null
     },
     {
@@ -3906,7 +3906,7 @@
       "test_count": 5,
       "test_compilation_rate": 100.0,
       "mutation_score": 77.78,
-      "execution_time_ms": 82.45,
+      "execution_time_ms": 94.28,
       "error": null
     },
     {
@@ -3920,7 +3920,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 62.45,
+      "execution_time_ms": 56.82,
       "error": null
     },
     {
@@ -3934,7 +3934,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 45.4,
+      "execution_time_ms": 52.64,
       "error": null
     },
     {
@@ -3948,7 +3948,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 66.67,
-      "execution_time_ms": 180.43,
+      "execution_time_ms": 182.25,
       "error": null
     },
     {
@@ -3962,7 +3962,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 55.43,
+      "execution_time_ms": 55.35,
       "error": null
     },
     {
@@ -3976,7 +3976,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 45.66,
+      "execution_time_ms": 43.16,
       "error": null
     },
     {
@@ -3990,7 +3990,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 469.69,
+      "execution_time_ms": 493.49,
       "error": null
     },
     {
@@ -4004,7 +4004,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 4226.12,
+      "execution_time_ms": 3848.25,
       "error": null
     },
     {
@@ -4018,7 +4018,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 53.62,
+      "execution_time_ms": 48.68,
       "error": null
     },
     {
@@ -4032,7 +4032,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 50.0,
-      "execution_time_ms": 76.09,
+      "execution_time_ms": 87.91,
       "error": null
     },
     {
@@ -4046,7 +4046,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 176.15,
+      "execution_time_ms": 69.96,
       "error": null
     },
     {
@@ -4059,8 +4059,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 75.0,
-      "execution_time_ms": 3342.56,
+      "mutation_score": 80.0,
+      "execution_time_ms": 3173.84,
       "error": null
     },
     {
@@ -4074,7 +4074,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 70.0,
-      "execution_time_ms": 979.01,
+      "execution_time_ms": 1011.57,
       "error": null
     },
     {
@@ -4088,7 +4088,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 45.69,
+      "execution_time_ms": 45.19,
       "error": null
     },
     {
@@ -4102,7 +4102,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 33.33,
-      "execution_time_ms": 62.12,
+      "execution_time_ms": 58.44,
       "error": null
     },
     {
@@ -4116,7 +4116,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 814.88,
+      "execution_time_ms": 772.49,
       "error": null
     },
     {
@@ -4130,7 +4130,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 61.08,
+      "execution_time_ms": 72.97,
       "error": null
     },
     {
@@ -4144,7 +4144,7 @@
       "test_count": 6,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 85.59,
+      "execution_time_ms": 86.25,
       "error": null
     },
     {
@@ -4158,7 +4158,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 66.67,
-      "execution_time_ms": 166.65,
+      "execution_time_ms": 264.97,
       "error": null
     },
     {
@@ -4172,7 +4172,7 @@
       "test_count": 6,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 94.7,
+      "execution_time_ms": 116.89,
       "error": null
     },
     {
@@ -4186,7 +4186,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 71.9,
+      "execution_time_ms": 94.41,
       "error": null
     },
     {
@@ -4200,7 +4200,7 @@
       "test_count": 5,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 87.27,
+      "execution_time_ms": 92.45,
       "error": null
     },
     {
@@ -4214,7 +4214,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 80.67,
+      "execution_time_ms": 89.09,
       "error": null
     },
     {
@@ -4228,7 +4228,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 104.19,
+      "execution_time_ms": 197.58,
       "error": null
     },
     {
@@ -4242,7 +4242,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 3476.96,
+      "execution_time_ms": 4270.24,
       "error": null
     },
     {
@@ -4256,7 +4256,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 79.42,
+      "execution_time_ms": 136.52,
       "error": null
     },
     {
@@ -4270,7 +4270,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 88.89,
-      "execution_time_ms": 73.4,
+      "execution_time_ms": 108.36,
       "error": null
     },
     {
@@ -4284,7 +4284,7 @@
       "test_count": 6,
       "test_compilation_rate": 100.0,
       "mutation_score": 66.67,
-      "execution_time_ms": 138.58,
+      "execution_time_ms": 207.57,
       "error": null
     },
     {
@@ -4298,7 +4298,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 79.59,
+      "execution_time_ms": 86.76,
       "error": null
     },
     {
@@ -4312,7 +4312,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 69.01,
+      "execution_time_ms": 67.43,
       "error": null
     },
     {
@@ -4326,7 +4326,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 95.86,
+      "execution_time_ms": 123.01,
       "error": null
     },
     {
@@ -4340,7 +4340,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 72.71,
+      "execution_time_ms": 117.6,
       "error": null
     },
     {
@@ -4354,7 +4354,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 88.89,
-      "execution_time_ms": 83.5,
+      "execution_time_ms": 123.54,
       "error": null
     },
     {
@@ -4368,7 +4368,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 82.62,
+      "execution_time_ms": 104.9,
       "error": null
     },
     {
@@ -4382,7 +4382,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 66.67,
-      "execution_time_ms": 766.4,
+      "execution_time_ms": 879.99,
       "error": null
     },
     {
@@ -4396,7 +4396,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 33.33,
-      "execution_time_ms": 68.19,
+      "execution_time_ms": 113.76,
       "error": null
     },
     {
@@ -4410,7 +4410,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 180.9,
+      "execution_time_ms": 128.26,
       "error": null
     },
     {
@@ -4424,7 +4424,7 @@
       "test_count": 5,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 89.97,
+      "execution_time_ms": 120.68,
       "error": null
     },
     {
@@ -4437,8 +4437,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 33.33,
-      "execution_time_ms": 63.52,
+      "mutation_score": 50.0,
+      "execution_time_ms": 197.28,
       "error": null
     },
     {
@@ -4452,7 +4452,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 39.68,
+      "execution_time_ms": 72.06,
       "error": null
     },
     {
@@ -4480,7 +4480,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 47.24,
+      "execution_time_ms": 82.52,
       "error": null
     },
     {
@@ -4494,7 +4494,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 55.54,
+      "execution_time_ms": 66.76,
       "error": null
     },
     {
@@ -4507,8 +4507,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 5,
       "test_compilation_rate": 100.0,
-      "mutation_score": 100.0,
-      "execution_time_ms": 74.34,
+      "mutation_score": 87.5,
+      "execution_time_ms": 100.58,
       "error": null
     },
     {
@@ -4522,7 +4522,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 59.1,
+      "execution_time_ms": 60.41,
       "error": null
     },
     {
@@ -4536,7 +4536,7 @@
       "test_count": 2,
       "test_compilation_rate": 100.0,
       "mutation_score": 50.0,
-      "execution_time_ms": 45.0,
+      "execution_time_ms": 57.89,
       "error": null
     },
     {
@@ -4550,7 +4550,7 @@
       "test_count": 7,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 20102.11,
+      "execution_time_ms": 23346.55,
       "error": null
     },
     {
@@ -4564,7 +4564,7 @@
       "test_count": 6,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 1245.92,
+      "execution_time_ms": 1610.07,
       "error": null
     },
     {
@@ -4578,7 +4578,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 113.2,
+      "execution_time_ms": 108.4,
       "error": null
     },
     {
@@ -4592,7 +4592,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 121.34,
+      "execution_time_ms": 70.02,
       "error": null
     },
     {
@@ -4605,8 +4605,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 50.0,
-      "execution_time_ms": 88.86,
+      "mutation_score": 60.0,
+      "execution_time_ms": 62.25,
       "error": null
     },
     {
@@ -4620,7 +4620,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 144.11,
+      "execution_time_ms": 123.12,
       "error": null
     },
     {
@@ -4633,8 +4633,8 @@
       "branch_cover_rate": 100.0,
       "test_count": 3,
       "test_compilation_rate": 100.0,
-      "mutation_score": 90.0,
-      "execution_time_ms": 155.93,
+      "mutation_score": 91.67,
+      "execution_time_ms": 79.73,
       "error": null
     },
     {
@@ -4648,7 +4648,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 75.0,
-      "execution_time_ms": 95.02,
+      "execution_time_ms": 95.76,
       "error": null
     },
     {
@@ -4662,7 +4662,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 66.67,
-      "execution_time_ms": 1541.36,
+      "execution_time_ms": 2315.5,
       "error": null
     },
     {
@@ -4676,7 +4676,7 @@
       "test_count": 4,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 107.81,
+      "execution_time_ms": 89.43,
       "error": null
     },
     {
@@ -4690,7 +4690,7 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 100.0,
-      "execution_time_ms": 223.52,
+      "execution_time_ms": 452.22,
       "error": null
     },
     {
@@ -4704,9 +4704,9 @@
       "test_count": 3,
       "test_compilation_rate": 100.0,
       "mutation_score": 83.33,
-      "execution_time_ms": 124.37,
+      "execution_time_ms": 112.17,
       "error": null
     }
   ],
-  "total_duration_ms": 116827.09
+  "total_duration_ms": 116268.84
 }

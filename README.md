@@ -23,7 +23,7 @@ Uygulama **N-Katmanlı Mimari** ve **Singleton** tasarım kalıbı ile geliştir
   - `data/` — `humaneval_samples.jsonl` (164), `testgeneval_lite.jsonl` (27), `testgeneval.jsonl` (68); kökte `67_Phython_Code_Small_DataSet.xlsx` (67)
   - `scripts/` — `build_testgeneval_subsets.py` (gerçek TestGenEval verisinden alt küme derleme)
   - `templates/` & `static/` — Web arayüzü (US-1..US-6 sekmeleri)
-  - `tests/` — 27 White-Box birim/stres testi (`test_whitebox_unit.py`) ve 6 Selenium uçtan uca testi (`test_selenium_ui.py`)
+  - `tests/` — 35 White-Box birim/stres testi (`test_whitebox_unit.py`) ve 6 Selenium uçtan uca testi (`test_selenium_ui.py`)
   - `docs/` — Sözleşme, STD Test Dokümanı, US-6 deney raporları, SonarQube çıktıları
   - `extras/` — Ek uygulamalar (`1_snake_game_tests`, `2_amiral_batti_socket`, `3_labirent_fare_rl`, `4_testbird_rehberi`)
 
@@ -38,7 +38,7 @@ Uygulama **N-Katmanlı Mimari** ve **Singleton** tasarım kalıbı ile geliştir
   - **Manuel mod (proje kodu + test kodu):** Kod ve test metin olarak yapıştırılır veya `.py` dosyasından yüklenir. Desteklenen test biçimleri: `test_*` fonksiyonları, `Test*` sınıfları, `unittest.TestCase` (setUp/tearDown/skip), `@pytest.mark.parametrize`, `@pytest.fixture` (yield dahil), `capsys` / `monkeypatch` / `tmp_path`, HumanEval `check(candidate)` ve düz `assert` betikleri. Test dosyasındaki kendi modül import'ları (`from hesap import topla`) otomatik olarak yapıştırılan kaynak koda bağlanır.
   - Emma / ReSharper tarzı satır bazlı kapsama haritası, fonksiyon bazlı özet, RL öğrenme eğrisi, RL ↔ rastgele taban çizgisi farkı, test bazlı geçti/kaldı listesi ve tek tıkla `.py` indirme.
 - **Opsiyonel Tahminleme:** McCabe bağımsız yol sayısı, Halstead B ve RL doygunluk noktasından **tahmini hata sayısı** ve **optimum test sayısı**.
-- **US-5 (Mutasyon, Süre & Derlenme):** `AOR`, `ROR`, `LCR`, `CRP` operatörleriyle **Mutation Score**, **Test Execution Time**, **Compilation Rate** ve eşdeğer mutant ipucu.
+- **US-5 (Mutasyon, Süre & Derlenme):** `AOR`, `ROR` (`in` / `is` dahil), `LCR`, `CRP`, `RVR` operatörleriyle **Mutation Score**, **Test Execution Time**, **Compilation Rate** ve eşdeğer mutant ipucu.
   - *Compilation Rate* = derlenebilen test / toplam test. Sözdizimi hatası, tanımsız isim veya çözülemeyen import içeren test "derlenemedi" sayılır; assertion'ı başarısız olan test derlenmiş sayılır ve ayrıca **test geçme oranında** raporlanır. Mutasyon analizi orijinal kodda geçen testlerle yapılır.
 - **US-6 (Toplu Test & Raporlama):** 4 veri seti üzerinde 3 aşamalı protokol, canlı ilerleme çubuğu, veri seti bazlı karşılaştırma tablosu, kalibrasyon tablosu ve **CSV / JSON / yazdırılabilir HTML** rapor.
 
@@ -65,12 +65,12 @@ Uygulama **N-Katmanlı Mimari** ve **Singleton** tasarım kalıbı ile geliştir
 
 | Veri Seti | Problem | Kaynak Derlenme | Ort. Line % | Ort. Branch % | Ort. Test | Test Derlenme % | Ort. Mutation % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| TestGenEvalLite | 27 | %100 | 63,64 | 54,26 | 2,37 | 96,30 | 44,96 |
-| TestGenEval | 68 | %100 | 62,62 | 52,89 | 2,10 | 100 | 35,70 |
-| HumanEval | 164 | %100 | 87,22 | 83,15 | 2,80 | 99,39 | 62,72 |
-| 67_Phython_Code_Small | 67 | %98,51 | 100 | 99,75 | 3,70 | 100 | 84,28 |
+| TestGenEvalLite | 27 | %100 | 74,83 | 67,96 | 2,63 | 96,30 | 51,35 |
+| TestGenEval | 68 | %100 | 69,46 | 60,54 | 2,35 | 100 | 41,33 |
+| HumanEval | 164 | %100 | 92,37 | 88,81 | 2,91 | 99,39 | 70,59 |
+| 67_Phython_Code_Small | 67 | %98,51 | 100 | 99,75 | 3,70 | 100 | 84,64 |
 
-Ayrıntılı çıktı: `docs/raporlar/us6_4_veriseti_deney_raporu.{html,csv,json}`. TestGenEval fonksiyonlarında kapsamanın düşük olmasının başlıca nedeni, gerçek depo fonksiyonlarının sözlük, iç içe liste veya özel nesne gibi RL girdi sentezleyicisinin üretmediği parametreler beklemesidir.
+Ayrıntılı çıktı: `docs/raporlar/us6_4_veriseti_deney_raporu.{html,csv,json}`. TestGenEval fonksiyonlarında kapsamanın düşük olmasının başlıca nedeni, gerçek depo fonksiyonlarının iç içe veri yapısı veya özel nesne gibi RL girdi sentezleyicisinin üretemediği parametreler beklemesidir.
 
 ---
 
@@ -106,7 +106,7 @@ VS Code'da **F5** (`FastAPI: Uvicorn Çalıştır`) ile de başlatılabilir. Ara
 ### 3. Otomatik Testler
 
 ```powershell
-# 27 White-Box birim/stres testi + SonarQube uyumlu coverage.xml
+# 35 White-Box birim/stres testi + SonarQube uyumlu coverage.xml
 .\venv\Scripts\python.exe -m pytest tests/test_whitebox_unit.py -v --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml
 
 # 6 Selenium uçtan uca testi (headless Edge veya Chrome gerekir)
@@ -132,5 +132,5 @@ VS Code'da **F5** (`FastAPI: Uvicorn Çalıştır`) ile de başlatılabilir. Ara
 
 - **Güvenlik:** `SandboxRunner` kullanıcı kodunu ayrı bir alt süreçte, zaman aşımı ve çıktı sınırıyla, geçici bir çalışma klasöründe çalıştırır. Bu bir güvenlik korumalı alanı değildir; kod işletim sistemi kaynaklarına erişebilir. Uygulama yalnızca yerel/güvenilir ortamda çalıştırılmalıdır.
 - **Proje girdisi:** Proje kodu tek bir kaynak dosya (ya da tek kutuya yapıştırılmış birden çok modülün içeriği) olarak alınır; çok dosyalı paket yapısı yüklenemez.
-- **RL girdi sentezi:** Ajan sayı, metin, mantıksal değer ve liste türünde argüman üretir. Sözlük, özel nesne veya dosya bekleyen fonksiyonlarda ve özel bir metin sabitine bağlı dallarda kapsama düşük kalabilir. Durum biriktiren sınıflarda her test tek bir metot çağrısı yapar.
+- **RL girdi sentezi:** Ajan sayı, metin, mantıksal değer, liste ve basit sözlük türünde argüman üretir. Özel nesne, iç içe yapı veya dosya bekleyen fonksiyonlarda ve özel bir metin sabitine bağlı dallarda kapsama düşük kalabilir. Durum biriktiren sınıflarda her test tek bir metot çağrısı yapar.
 - **Pytest uyumluluğu:** Manuel moddaki çalıştırıcı pytest'in yaygın özelliklerini taklit eder; `conftest.py`, `autouse` fixture'lar ve eklentiler desteklenmez.

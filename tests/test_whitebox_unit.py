@@ -514,11 +514,306 @@ def test_wb20_malformed_and_valid_xlsx_upload_shield() -> None:
     assert r_ok.json()["loaded"] == 1
 
 
+def test_wb21_dataset_repository_and_story1_call_graph() -> None:
+    """WB-21: DatasetRepository tekil Small67 anahtarları, /datasets uçları ve Call Graph."""
+    from app.repositories.dataset_repository import DatasetRepository
+
+    repo = DatasetRepository()
+    p51 = repo.get_by_id("67_Phython_Code_Small", "Small67/51")
+    p52 = repo.get_by_id("67_Phython_Code_Small", "Small67/52")
+    assert p51 is not None and p52 is not None
+    assert p51.entry_point == "count_character" and p52.entry_point == "count_character"
+
+    r_ds = client.get("/api/story1/datasets")
+    assert r_ds.status_code == 200 and len(r_ds.json()) >= 4
+
+    r_items = client.get("/api/story1/datasets/TestGenEvalLite")
+    assert r_items.status_code == 200 and len(r_items.json()) >= 4
+    assert client.get("/api/story1/datasets/OlmayanSet").status_code == 404
+
+    call_code = (
+        "def helper(x):\n"
+        "    return len(str(x))\n\n"
+        "def rec(n):\n"
+        "    if n <= 0:\n"
+        "        return helper(n)\n"
+        "    return rec(n - 1)\n\n"
+        "val = rec(2)\n"
+    )
+    r_call = client.post("/api/story1/graph", json={"code": call_code, "graph_type": "call"})
+    assert r_call.status_code == 200
+    assert r_call.json()["stats"]["node_count"] >= 3
+
+
+def test_wb22_rl_dict_subscript_and_in_is_rvr_mutants() -> None:
+    """WB-22: RL dict/subscript tip çıkarımı ve in/is/RVR mutasyon operatörleri."""
+    dict_code = (
+        "def check_keys(d):\n"
+        "    if len(d.keys()) == 0:\n"
+        "        return False\n"
+        "    return True\n"
+    )
+    sub_code = (
+        "def span_len(iv):\n"
+        "    return iv[1] - iv[0]\n"
+    )
+    rl = RLAgentService()
+    r_dict = rl.generate_tests_and_coverage(RLCoverageRequest(code=dict_code, episodes=15, profile="fast_batch"))
+    r_sub = rl.generate_tests_and_coverage(RLCoverageRequest(code=sub_code, episodes=15, profile="fast_batch"))
+    assert r_dict.compilation_ok and r_dict.cover_rate >= 90.0
+    assert r_sub.compilation_ok and r_sub.cover_rate >= 90.0
+
+    mut = MutationService()
+    in_is_code = (
+        "def has_item(items: list[int], target: int) -> bool:\n"
+        "    if target is None:\n"
+        "        return False\n"
+        "    return target in items\n"
+    )
+    m_in = mut.analyze(MutationRequest(code=in_is_code, max_mutants=10, profile="fast_batch"))
+    assert m_in.compilation_ok and m_in.total_mutants >= 2
+
+    simple_ret = "def str_len(s: str) -> int:\n    return len(s)\n"
+    m_rvr = mut.analyze(MutationRequest(code=simple_ret, max_mutants=5))
+    assert m_rvr.compilation_ok and m_rvr.total_mutants >= 1
+    assert any(m.operator == "RVR" for m in m_rvr.mutants)
+
+
+def test_wb23_story6_batch_sync_async_and_exports() -> None:
+    """WB-23: US-6 senkron/asenkron toplu test ve CSV/JSON/HTML dışa aktarma uçları."""
+    import time
+
+    assert client.get("/api/story6/datasets").status_code == 200
+    assert client.post("/api/story6/run-batch", json={"datasets": []}).status_code == 400
+    assert client.post("/api/story6/run-batch-async", json={"datasets": []}).status_code == 400
+    assert client.get("/api/story6/jobs/olmayan_id").status_code == 404
+    assert client.get("/api/story6/export/olmayan_id?format=csv").status_code == 404
+    assert client.get("/api/story6/export/olmayan_id?format=json").status_code == 404
+    assert client.get("/api/story6/export/olmayan_id?format=html").status_code == 404
+
+    r_sync = client.post(
+        "/api/story6/run-batch",
+        json={"datasets": ["TestGenEvalLite"], "limit_per_dataset": 1, "profile": "fast_batch"},
+    )
+    assert r_sync.status_code == 200
+    bid = r_sync.json()["batch_id"]
+    assert client.get(f"/api/story6/export/{bid}?format=csv").status_code == 200
+    assert client.get(f"/api/story6/export/{bid}?format=json").status_code == 200
+    assert "text/html" in client.get(f"/api/story6/export/{bid}?format=html").headers["content-type"]
+
+    r_async = client.post(
+        "/api/story6/run-batch-async",
+        json={"datasets": ["TestGenEvalLite"], "limit_per_dataset": 1, "include_mutation": False},
+    )
+    assert r_async.status_code == 200
+    jid = r_async.json()["job_id"]
+    for _ in range(40):
+        st = client.get(f"/api/story6/jobs/{jid}").json()
+        if st["status"] == "completed":
+            break
+        time.sleep(0.15)
+    assert st["status"] == "completed" and st["result"] is not None
+
+
+def test_wb24_mutation_salvage_bare_assert_and_timeout() -> None:
+    """WB-24: Mutasyon motoru bozuk test bloğu ayıklama, bare assert ve timeout mutantı yakalamalıdır."""
+    mut = MutationService()
+    src = "def inc(x: int) -> int:\n    return x + 1\n"
+
+    # 1. SyntaxError içeren blok + geçerli blok ayıklaması (_salvage_test_blocks)
+    broken_suite = (
+        "def test_ok():\n"
+        "    assert inc(2) == 3\n\n"
+        "def test_syntax_err(:\n"
+        "    assert inc(1) == 2\n"
+    )
+    r_salvage = mut.analyze(MutationRequest(code=src, test_code=broken_suite, max_mutants=5))
+    assert r_salvage.compilation_ok and r_salvage.compilation_rate == 50.0
+    assert r_salvage.compiled_tests_count == 1 and r_salvage.total_tests_count == 2
+
+    # 2. def test_ içermeyen çıplak assert testi
+    r_bare = mut.analyze(MutationRequest(code=src, test_code="assert inc(4) == 5\n", max_mutants=5))
+    assert r_bare.compilation_ok and r_bare.compilation_rate == 100.0
+
+    # 3. Döngü adımının mutasyonu ile timeout yakalama
+    loop_src = (
+        "def count_to(n: int) -> int:\n"
+        "    i = 0\n"
+        "    while i < n:\n"
+        "        i += 1\n"
+        "    return i\n"
+    )
+    r_to = mut.analyze(
+        MutationRequest(
+            code=loop_src,
+            test_code="def test_loop():\n    assert count_to(3) == 3\n",
+            max_mutants=10,
+            timeout_sec=0.25,
+        )
+    )
+    assert r_to.compilation_ok and r_to.total_mutants >= 2
+    assert r_to.timeout_mutants >= 1 or r_to.killed_mutants >= 1
+
+
+def test_wb25_router_syntax_guards_and_sandbox_edges() -> None:
+    """WB-25: Router 400 hata korumaları ve SandboxRunner uç durumları."""
+    bad_code = "def broken(:\n    pass\n"
+    assert client.post("/api/story1/graph", json={"code": bad_code, "graph_type": "cfg"}).status_code == 400
+    assert client.post("/api/story2/metrics", json={"code": bad_code}).status_code == 400
+    assert client.post("/api/story3/export-pytest", json={"code": bad_code}).status_code == 400
+
+    # Story1 & Story2 boş kod 422 doğrulaması
+    assert client.post("/api/story1/graph", json={"code": "", "graph_type": "cfg"}).status_code == 422
+    assert client.post("/api/story2/metrics", json={"code": ""}).status_code == 422
+
+    # SandboxRunner doğrudan SyntaxError ve RuntimeError aday koşumu
+    sb = SandboxRunner.get_shared()
+    res_syn, _ = sb.run_function_call(bad_code, "broken", ())
+    assert not res_syn.ok and res_syn.syntax_error is not None
+
+    res_rt, _ = sb.run_function_call("def boom(x):\n    raise ValueError('patladi')\n", "boom", (1,))
+    assert not res_rt.ok and res_rt.exception_type == "ValueError"
+
+
+def test_wb26_sandbox_worker_operators_and_branch_distances() -> None:
+    """WB-26: _execute_task_in_worker içindeki tüm karşılaştırma operatörleri ve dal mesafeleri."""
+    code = (
+        "def all_ops(a, b, items, text_a, text_b):\n"
+        "    if a == b:\n"
+        "        pass\n"
+        "    if a != 99:\n"
+        "        pass\n"
+        "    if a < 10:\n"
+        "        pass\n"
+        "    if a <= 10:\n"
+        "        pass\n"
+        "    if a > -5:\n"
+        "        pass\n"
+        "    if a >= -5:\n"
+        "        pass\n"
+        "    if a in items:\n"
+        "        pass\n"
+        "    if 999 not in items:\n"
+        "        pass\n"
+        "    if a is not None:\n"
+        "        pass\n"
+        "    if a is None:\n"
+        "        pass\n"
+        "    if text_a == text_b:\n"
+        "        return True\n"
+        "    if (a > 0) == True:\n"
+        "        return False\n"
+        "    return False\n"
+    )
+    res = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": code,
+        "entry_point": "all_ops",
+        "args": [3, 4, [1, 2, 3], "abc", "ab"],
+    })
+    assert res["ok"] is True
+    assert len(res["executed_branches"]) >= 8
+
+    # NaN / inf dal mesafesi ve test_code içinde syntax/assertion hatası yolları
+    nan_res = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "def cmp_nan(x):\n    if x < 1.0:\n        return True\n    return False\n",
+        "entry_point": "cmp_nan",
+        "args": [float("nan")],
+    })
+    assert nan_res["ok"] is True
+
+    bad_test_res = _execute_task_in_worker({
+        "mode": "run_tests",
+        "code": "def f(x):\n    return x\n",
+        "test_code": "def test_fail():\n    assert f(1) == 2\n",
+    })
+    assert bad_test_res["ok"] is False
+
+
+def test_wb27_rl_synthesizer_float_bool_modulo_and_list_str() -> None:
+    """WB-27: RLInputSynthesizer float, bool, list[str], list[float] ve modulo sabitleri."""
+    code = (
+        "from typing import List\n\n"
+        "def classify(x: float, flag: bool, words: List[str], vals: List[float]) -> str:\n"
+        "    if not isinstance(x, (int, float)):\n"
+        "        return 'bad_type'\n"
+        "    if flag and int(x) % 15 == 0:\n"
+        "        return 'fizzbuzz'\n"
+        "    if len(words) > 0 and len(vals) > 0 and x < 0.5:\n"
+        "        return words[0]\n"
+        "    return 'other'\n"
+    )
+    rl = RLAgentService()
+    resp = rl.generate_tests_and_coverage(
+        RLCoverageRequest(code=code, episodes=25, steps_per_episode=8, profile="standard")
+    )
+    assert resp.compilation_ok and resp.cover_rate >= 70.0 and resp.test_count >= 2
+
+
+def test_wb28_sandbox_worker_inprocess_edge_paths() -> None:
+    """WB-28: _execute_task_in_worker doğrudan çağrı ile input, SyntaxError, top-level hata ve test modları."""
+    # 1. input() ve print() ile _safe_input_factory & _BoundedStringIO
+    r_in = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "def ask_name():\n    v = input('isim?')\n    print('selam', v)\n    return v\n",
+        "entry_point": "ask_name",
+        "args": (),
+    })
+    assert r_in["ok"] is True and "selam" in r_in["stdout_text"]
+
+    # 2. Kaynak kodda SyntaxError
+    r_syn = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "def bozuk(:\n    pass\n",
+        "entry_point": "bozuk",
+        "args": (),
+    })
+    assert r_syn["ok"] is False and r_syn["syntax_error"] is not None
+
+    # 3. Top-level çalışma zamanı hatası (exec sırasında)
+    r_top = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "x = 1 / 0\ndef f():\n    return 1\n",
+        "entry_point": "f",
+        "args": (),
+    })
+    assert r_top["ok"] is False and r_top["exception_type"] == "ZeroDivisionError"
+
+    # 4. Olmayan entry_point
+    r_missing = _execute_task_in_worker({
+        "mode": "call_function",
+        "code": "def f():\n    return 1\n",
+        "entry_point": "olmayan_fn",
+        "args": (),
+    })
+    assert r_missing["ok"] is False
+
+    # 5. run_tests: test_code içinde SyntaxError ve bare assert
+    r_tsyn = _execute_task_in_worker({
+        "mode": "run_tests",
+        "code": "def f(x):\n    return x + 1\n",
+        "test_code": "def test_bad(:\n    pass\n",
+    })
+    assert r_tsyn["ok"] is False and r_tsyn["syntax_error"] is not None
+
+    r_tbare = _execute_task_in_worker({
+        "mode": "run_tests",
+        "code": "def f(x):\n    return x + 1\n",
+        "test_code": "assert f(2) == 3\n",
+    })
+    assert r_tbare["ok"] is True
+
+
+
+
+
+
 
 
 
 # ============================================================================
-# WB-21..WB-27: Gerçek test dosyası biçimleri, çok hedefli RL, Compilation Rate
+# WB-29..WB-35: Gerçek test dosyası biçimleri, çok hedefli RL, Compilation Rate
 # tanımı ve TestGenEvalLite kalibrasyonu
 # ============================================================================
 
@@ -526,7 +821,7 @@ _CALC_SRC = "def add(a, b):\n    if a > b:\n        return a - b\n    return a +
 
 
 def test_wb21_manual_tests_with_user_module_imports() -> None:
-    """WB-21: Test dosyasındaki kullanıcı modülü import'ları kaynak koda bağlanmalıdır."""
+    """WB-29: Test dosyasındaki kullanıcı modülü import'ları kaynak koda bağlanmalıdır."""
     test_code = (
         "from hesap import add\n"
         "import hesap as h\n"
@@ -542,7 +837,7 @@ def test_wb21_manual_tests_with_user_module_imports() -> None:
 
 
 def test_wb22_manual_unittest_testcase_setup_skip_and_assert_raises() -> None:
-    """WB-22: unittest.TestCase sınıfları setUp/skip/assertRaises ile çalıştırılmalıdır."""
+    """WB-30: unittest.TestCase sınıfları setUp/skip/assertRaises ile çalıştırılmalıdır."""
     test_code = (
         "import unittest\nfrom calc import add\n\n"
         "class AddTests(unittest.TestCase):\n"
@@ -565,7 +860,7 @@ def test_wb22_manual_unittest_testcase_setup_skip_and_assert_raises() -> None:
 
 
 def test_wb23_manual_pytest_parametrize_fixtures_classes_and_plain_asserts() -> None:
-    """WB-23: parametrize, fixture (yield dahil), Test* sınıfı, pytest.raises ve düz assert betiği."""
+    """WB-31: parametrize, fixture (yield dahil), Test* sınıfı, pytest.raises ve düz assert betiği."""
     test_code = (
         "import pytest\n\n"
         "@pytest.fixture\ndef base():\n    return 10\n\n"
@@ -595,7 +890,7 @@ def test_wb23_manual_pytest_parametrize_fixtures_classes_and_plain_asserts() -> 
 
 
 def test_wb24_compilation_rate_separates_compile_errors_from_failing_tests() -> None:
-    """WB-24: Assertion'ı kalan test derlenmiş sayılır; NameError / sözdizimi hatası derlenmemiş sayılır."""
+    """WB-32: Assertion'ı kalan test derlenmiş sayılır; NameError / sözdizimi hatası derlenmemiş sayılır."""
     svc = MutationService()
 
     failing = svc.analyze(MutationRequest(code=_CALC_SRC, test_code="def test_a():\n    assert add(1, 2) == 999\n"))
@@ -636,7 +931,7 @@ def test_wb24_compilation_rate_separates_compile_errors_from_failing_tests() -> 
 
 
 def test_wb25_rl_multi_function_and_class_method_targets() -> None:
-    """WB-25: Entry point verilmezse tüm fonksiyonlar ve sınıf metotları (ctor argümanlarıyla) test edilir."""
+    """WB-33: Entry point verilmezse tüm fonksiyonlar ve sınıf metotları (ctor argümanlarıyla) test edilir."""
     rl = RLAgentService()
     two = (
         "def helper(a):\n    if a > 10:\n        return a * 2\n    return a\n\n"
@@ -673,7 +968,7 @@ def test_wb25_rl_multi_function_and_class_method_targets() -> None:
 
 
 def test_wb26_rl_no_test_warning_and_opaque_return_smoke_oracle() -> None:
-    """WB-26: Test üretilemeyen kodda uyarı verilir; repr'ı kurulamayan dönüşlerde hatalı assert üretilmez."""
+    """WB-34: Test üretilemeyen kodda uyarı verilir; repr'ı kurulamayan dönüşlerde hatalı assert üretilmez."""
     rl = RLAgentService()
     rec = rl.generate_tests_and_coverage(RLCoverageRequest(code="def f(n):\n    return f(n + 1)\n", episodes=8))
     assert rec.test_count == 0 and any("test üretilemedi" in w for w in rec.warnings)
@@ -688,7 +983,7 @@ def test_wb26_rl_no_test_warning_and_opaque_return_smoke_oracle() -> None:
 
 
 def test_wb27_us6_calibration_on_lite_only_and_real_dataset_provenance() -> None:
-    """WB-27: Ödül ağırlıkları yalnızca TestGenEvalLite üzerinde seçilir ve RL ödülünü gerçekten etkiler."""
+    """WB-35: Ödül ağırlıkları yalnızca TestGenEvalLite üzerinde seçilir ve RL ödülünü gerçekten etkiler."""
     from app.repositories.dataset_repository import DatasetRepository
 
     repo = DatasetRepository()

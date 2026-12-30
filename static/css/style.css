@@ -368,6 +368,17 @@ textarea {
     align-items: end;
 }
 
+.controls-row-3 .control-group label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.graph-toolbar {
+    display: flex;
+    gap: 8px;
+}
+
 .control-group {
     display: flex;
     flex-direction: column;
@@ -672,10 +683,7 @@ textarea {
     line-height: 1.35;
 }
 
-/* ============================================================================
- * Sub-sections & Clean Tables
- * ============================================================================ */
-
+/* =====================================================================
 .sub-block {
     display: flex;
     flex-direction: column;
@@ -926,10 +934,19 @@ textarea {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 10px;
     padding: 9px 4px;
     border-bottom: 1px solid var(--line);
     font-size: 13px;
+    min-width: 0;
+}
+
+.dataset-item .cat-badge {
+    white-space: normal;
+    text-align: right;
+    max-width: 100%;
+    word-break: break-word;
 }
 
 .dataset-item label {
