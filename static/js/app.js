@@ -254,30 +254,30 @@ jsonlUpload.addEventListener("change", async (e) => {
 function getCategoryColor(category) {
     switch (category) {
         case "entry":
-            return { bg: "#eef7f2", border: "#1e7e4e", text: "#145334" };
+            return { bg: "#0d2f28", border: "#34d399", text: "#a7f3d0" };
         case "branch":
-            return { bg: "#fdf6ea", border: "#b46a0a", text: "#7a4706" };
+            return { bg: "#33240d", border: "#fbbf24", text: "#fde68a" };
         case "exit":
-            return { bg: "#fcefef", border: "#b4232e", text: "#7a1720" };
+            return { bg: "#38121f", border: "#fb7185", text: "#fecdd3" };
         case "op":
-            return { bg: "#eaf2f4", border: "#0f5c6e", text: "#0b4856" };
+            return { bg: "#1d2248", border: "#818cf8", text: "#c7d2fe" };
         default:
-            return { bg: "#f4f6f9", border: "#64748b", text: "#1e293b" };
+            return { bg: "#17223a", border: "#64748b", text: "#e2e8f0" };
     }
 }
 
 function getEdgeColor(edgeType) {
     switch (edgeType) {
         case "true":
-            return "#1e7e4e";
+            return "#34d399";
         case "false":
-            return "#b4232e";
+            return "#fb7185";
         case "loop":
-            return "#b46a0a";
+            return "#fbbf24";
         case "exit":
-            return "#94a3b8";
-        default:
             return "#64748b";
+        default:
+            return "#94a3b8";
     }
 }
 
@@ -346,7 +346,7 @@ function renderCytoscape(graphData) {
                 selector: "node:selected",
                 style: {
                     "border-width": 2.5,
-                    "border-color": "#0f5c6e",
+                    "border-color": "#38bdf8",
                 },
             },
             {
@@ -360,8 +360,8 @@ function renderCytoscape(graphData) {
                     label: "data(label)",
                     "font-size": "10px",
                     "font-weight": 600,
-                    color: "#475467",
-                    "text-background-color": "#fafbfc",
+                    color: "#cbd5e1",
+                    "text-background-color": "#0b1222",
                     "text-background-opacity": 0.92,
                     "text-background-padding": "2px",
                 },
@@ -372,14 +372,19 @@ function renderCytoscape(graphData) {
             directed: true,
             padding: 24,
             spacingFactor: 1.25,
+            animate: true,
+            animationDuration: 300,
         },
     });
+
+    triggerAnimation(document.getElementById("cy"), "canvas-reveal");
 
     cy.on("tap", "node", (evt) => {
         const d = evt.target.data();
         const lineInfo = d.lineno ? `Satır ${d.lineno}` : "Satır yok";
         const snippet = d.code_snippet ? ` | Kod: ${d.code_snippet}` : "";
         inspectorText.textContent = `[${d.node_type}] ${d.label} (${lineInfo})${snippet}`;
+        triggerAnimation(document.getElementById("nodeInspector"), "flash-highlight");
     });
 }
 
@@ -387,42 +392,56 @@ async function buildGraph() {
     clearError();
     const code = codeEditor.value;
     const graphType = graphTypeSelect.value;
+    setButtonLoading(buildGraphBtn, true);
 
-    const res = await fetch("/api/story1/graph", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, graph_type: graphType }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-        showError(apiErrorText(data.detail, "Graph oluşturulurken hata oluştu."));
-        return;
+    try {
+        const res = await fetch("/api/story1/graph", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, graph_type: graphType }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showError(apiErrorText(data.detail, "Graph oluşturulurken hata oluştu."));
+            return;
+        }
+
+        statNodes.textContent = data.stats.node_count;
+        statEdges.textContent = data.stats.edge_count;
+        statBranches.textContent = data.stats.branch_count;
+        statComplexity.textContent = data.stats.cyclomatic_complexity_est;
+        statDepth.textContent = data.stats.max_depth;
+        [statNodes, statEdges, statBranches, statComplexity, statDepth].forEach((el) =>
+            triggerAnimation(el, "value-pop")
+        );
+
+        renderCytoscape(data);
+    } finally {
+        setButtonLoading(buildGraphBtn, false);
     }
-
-    statNodes.textContent = data.stats.node_count;
-    statEdges.textContent = data.stats.edge_count;
-    statBranches.textContent = data.stats.branch_count;
-    statComplexity.textContent = data.stats.cyclomatic_complexity_est;
-    statDepth.textContent = data.stats.max_depth;
-
-    renderCytoscape(data);
 }
 
 buildGraphBtn.addEventListener("click", buildGraph);
 graphTypeSelect.addEventListener("change", buildGraph);
 layoutSelect.addEventListener("change", () => {
     if (cy) {
-        cy.layout({ name: layoutSelect.value, directed: true, padding: 24, spacingFactor: 1.25 }).run();
+        cy.layout({
+            name: layoutSelect.value,
+            directed: true,
+            padding: 24,
+            spacingFactor: 1.25,
+            animate: true,
+            animationDuration: 320,
+        }).run();
     }
 });
 fitGraphBtn.addEventListener("click", () => {
-    if (cy) cy.fit(undefined, 28);
+    if (cy) cy.animate({ fit: { padding: 28 }, duration: 280, easing: "ease-out-cubic" });
 });
 centerGraphBtn.addEventListener("click", () => {
     // Gerçek boyut: yakınlaştırma %100 + ortala (Ekrana Sığdır'dan farklı olarak ölçeği sabitler)
     if (cy) {
-        cy.zoom(1);
-        cy.center();
+        cy.animate({ zoom: 1, center: { eles: cy.elements() }, duration: 280, easing: "ease-out-cubic" });
     }
 });
 
@@ -463,9 +482,19 @@ navItems.forEach((btn) => {
         story5Panel.classList.toggle("hidden", tab !== "story5");
         story6Panel.classList.toggle("hidden", tab !== "story6");
 
+        const activePanelMap = {
+            story1: story1Panel,
+            story2: story2Panel,
+            story3: story3Panel,
+            story5: story5Panel,
+            story6: story6Panel,
+        };
+        triggerAnimation(activePanelMap[tab], "panel-animate");
+
         if (TAB_META[tab]) {
             topbarTitle.textContent = TAB_META[tab].title;
             topbarSubtitle.textContent = TAB_META[tab].subtitle;
+            triggerAnimation(document.querySelector(".topbar-copy"), "title-animate");
         }
         if (tab === "story2") {
             if (!metricsCodeEditor.value.trim() && codeEditor.value.trim()) {
@@ -485,50 +514,58 @@ navItems.forEach((btn) => {
 async function analyzeMetrics() {
     metricsErrorBanner.classList.add("hidden");
     const code = metricsCodeEditor.value;
+    setButtonLoading(analyzeMetricsBtn, true);
 
-    const res = await fetch("/api/story2/metrics", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-        metricsErrorBanner.textContent = apiErrorText(data.detail, "Metrik hesaplanamadı.");
-        metricsErrorBanner.classList.remove("hidden");
-        return;
-    }
-
-    metricsCountBadge.textContent = `${data.total_metrics_count} Metrik`;
-    metricsGrid.innerHTML = "";
-    data.metrics.forEach((m) => {
-        const card = document.createElement("div");
-        card.className = "metric-card";
-        card.innerHTML = `
-            <div class="metric-top">
-                <span class="metric-name">${m.name}</span>
-                <span class="cat-badge">${m.category}</span>
-            </div>
-            <div class="metric-value">${m.value}</div>
-            <div class="metric-desc">${m.description}</div>
-        `;
-        metricsGrid.appendChild(card);
-    });
-
-    functionsTableBody.innerHTML = "";
-    if (data.functions.length === 0) {
-        functionsTableBody.innerHTML = '<tr><td colspan="4" class="muted-cell">Fonksiyon bulunamadı.</td></tr>';
-    } else {
-        data.functions.forEach((fn) => {
-            const rankClass = fn.rank === "A" || fn.rank === "B" ? "" : fn.rank === "C" ? "warn" : "high";
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td><code>${fn.name}()</code></td>
-                <td>${fn.lineno}</td>
-                <td>${fn.complexity}</td>
-                <td><span class="rank-badge ${rankClass}">${fn.rank}</span></td>
-            `;
-            functionsTableBody.appendChild(tr);
+    try {
+        const res = await fetch("/api/story2/metrics", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code }),
         });
+        const data = await res.json();
+        if (!res.ok) {
+            metricsErrorBanner.textContent = apiErrorText(data.detail, "Metrik hesaplanamadı.");
+            metricsErrorBanner.classList.remove("hidden");
+            return;
+        }
+
+        metricsCountBadge.textContent = `${data.total_metrics_count} Metrik`;
+        triggerAnimation(metricsCountBadge, "value-pop");
+        metricsGrid.innerHTML = "";
+        data.metrics.forEach((m, idx) => {
+            const card = document.createElement("div");
+            card.className = "metric-card";
+            card.style.animationDelay = `${Math.min(idx * 18, 360)}ms`;
+            card.innerHTML = `
+                <div class="metric-top">
+                    <span class="metric-name">${m.name}</span>
+                    <span class="cat-badge">${m.category}</span>
+                </div>
+                <div class="metric-value">${m.value}</div>
+                <div class="metric-desc">${m.description}</div>
+            `;
+            metricsGrid.appendChild(card);
+        });
+
+        functionsTableBody.innerHTML = "";
+        if (data.functions.length === 0) {
+            functionsTableBody.innerHTML = '<tr><td colspan="4" class="muted-cell">Fonksiyon bulunamadı.</td></tr>';
+        } else {
+            data.functions.forEach((fn) => {
+                const rankClass = fn.rank === "A" || fn.rank === "B" ? "" : fn.rank === "C" ? "warn" : "high";
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><code>${fn.name}()</code></td>
+                    <td>${fn.lineno}</td>
+                    <td>${fn.complexity}</td>
+                    <td><span class="rank-badge ${rankClass}">${fn.rank}</span></td>
+                `;
+                functionsTableBody.appendChild(tr);
+            });
+            animateRows(functionsTableBody, "tr");
+        }
+    } finally {
+        setButtonLoading(analyzeMetricsBtn, false);
     }
 }
 
@@ -566,6 +603,9 @@ rlModeSelect.addEventListener("change", () => {
     runRlBtn.textContent = isManual
         ? "Manuel Testi Çalıştır & Cover Rate Hesapla"
         : "RL ile Test Üret & Cover Rate Hesapla";
+    triggerAnimation(rlGuideBox, "result-reveal");
+    triggerAnimation(isManual ? manualTestGroup : rlParamsGroup, "result-reveal");
+    triggerAnimation(runRlBtn, "flash-highlight");
 });
 
 // Kod editörlerinde Tab (4 boşluk) ve ':' sonrası otomatik girinti desteği
@@ -609,6 +649,8 @@ function renderCoverageLines(lines) {
             </div>`
         )
         .join("");
+    triggerAnimation(coverageLinesView, "result-reveal");
+    animateRows(coverageLinesView, ".cov-line", 24);
 }
 
 function renderCoverageFunctions(functions) {
@@ -628,6 +670,7 @@ function renderCoverageFunctions(functions) {
             </tr>`
         )
         .join("");
+    animateRows(coverageFunctionsBody, "tr");
 }
 
 function renderLearningCurve(history) {
@@ -659,18 +702,24 @@ function renderLearningCurve(history) {
 
     rlCurveContainer.innerHTML = `
         <svg viewBox="0 0 ${w} ${h}" width="100%" height="170" preserveAspectRatio="none">
-            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#d0d5dd" stroke-width="1"/>
-            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#d0d5dd" stroke-width="1"/>
-            <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${w - padR}" y2="${padT + plotH * 0.5}" stroke="#e4e7ec" stroke-dasharray="4 4"/>
-            <text x="4" y="${padT + 8}" fill="#667085" font-size="10">100%</text>
-            <text x="9" y="${padT + plotH * 0.5 + 4}" fill="#667085" font-size="10">50%</text>
-            <text x="14" y="${h - padB}" fill="#667085" font-size="10">0%</text>
-            <text x="${padL}" y="${h - 6}" fill="#667085" font-size="10">Ep 1</text>
-            <text x="${w - padR - 36}" y="${h - 6}" fill="#667085" font-size="10">Ep ${maxEp}</text>
-            <polyline fill="none" stroke="#0f5c6e" stroke-width="2" points="${linePts}"/>
-            <polyline fill="none" stroke="#1e7e4e" stroke-width="1.8" stroke-dasharray="5 3" points="${branchPts}"/>
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#334155" stroke-width="1"/>
+            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#334155" stroke-width="1"/>
+            <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${w - padR}" y2="${padT + plotH * 0.5}" stroke="#1e293b" stroke-dasharray="4 4"/>
+            <text x="4" y="${padT + 8}" fill="#94a3b8" font-size="10">100%</text>
+            <text x="9" y="${padT + plotH * 0.5 + 4}" fill="#94a3b8" font-size="10">50%</text>
+            <text x="14" y="${h - padB}" fill="#94a3b8" font-size="10">0%</text>
+            <text x="${padL}" y="${h - 6}" fill="#94a3b8" font-size="10">Ep 1</text>
+            <text x="${w - padR - 36}" y="${h - 6}" fill="#94a3b8" font-size="10">Ep ${maxEp}</text>
+            <polyline class="curve-line-draw" fill="none" stroke="#818cf8" stroke-width="2.2" points="${linePts}"/>
+            <polyline class="curve-line-draw-dashed" fill="none" stroke="#34d399" stroke-width="1.9" stroke-dasharray="5 3" points="${branchPts}"/>
         </svg>
     `;
+    const mainPoly = rlCurveContainer.querySelector(".curve-line-draw");
+    if (mainPoly && typeof mainPoly.getTotalLength === "function") {
+        const len = Math.ceil(mainPoly.getTotalLength() || 1000);
+        mainPoly.style.setProperty("--curve-len", String(len));
+    }
+    triggerAnimation(rlCurveContainer, "result-reveal");
 }
 
 const TEST_STATUS_LABELS = {
@@ -820,6 +869,8 @@ def test_uye_indirimi():
 loadManualSampleBtn.addEventListener("click", () => {
     rlCodeEditor.value = MANUAL_SAMPLE_CODE;
     rlTestCodeEditor.value = MANUAL_SAMPLE_TESTS;
+    triggerAnimation(rlCodeEditor, "flash-highlight");
+    triggerAnimation(rlTestCodeEditor, "flash-highlight");
 });
 
 const rlNoticeBox = document.getElementById("rlNoticeBox");
@@ -829,8 +880,9 @@ async function runStory3() {
     rlErrorBanner.classList.add("hidden");
     renderNotices(rlNoticeBox, [], []);
     const isManual = rlModeSelect.value === "manual";
-    runRlBtn.disabled = true;
+    setButtonLoading(runRlBtn, true);
     rlStatusBadge.textContent = "Çalışıyor...";
+    rlStatusBadge.classList.add("is-pulsing");
 
     try {
         if (isManual) {
@@ -915,13 +967,16 @@ async function runStory3() {
             rlPytestBlock.classList.remove("hidden");
             lastGeneratedPytestSuite = data.pytest_suite_code || "";
             rlPytestCode.textContent = lastGeneratedPytestSuite || "Test kodu üretilemedi.";
+            triggerAnimation(rlPytestCode, "result-reveal");
+            triggerAnimation(rlStatusBadge, "value-pop");
         }
     } catch (err) {
         rlErrorBanner.textContent = err.message;
         rlErrorBanner.classList.remove("hidden");
         rlStatusBadge.textContent = "Hata";
     } finally {
-        runRlBtn.disabled = false;
+        setButtonLoading(runRlBtn, false);
+        rlStatusBadge.classList.remove("is-pulsing");
     }
 }
 
@@ -960,9 +1015,21 @@ exportPytestBtn.addEventListener("click", async () => {
 copyPytestBtn.addEventListener("click", async () => {
     if (!lastGeneratedPytestSuite) return;
     await navigator.clipboard.writeText(lastGeneratedPytestSuite);
-    copyPytestBtn.textContent = "Kopyalandı!";
+    const labelNode = Array.from(copyPytestBtn.childNodes).find((n) => n.nodeType === Node.TEXT_NODE);
+    if (labelNode) {
+        labelNode.nodeValue = "Kopyalandı!";
+    } else {
+        copyPytestBtn.textContent = "Kopyalandı!";
+    }
+    triggerAnimation(copyPytestBtn, "btn-copied");
     setTimeout(() => {
-        copyPytestBtn.textContent = "Kodu Kopyala";
+        const node = Array.from(copyPytestBtn.childNodes).find((n) => n.nodeType === Node.TEXT_NODE);
+        if (node) {
+            node.nodeValue = "Kodu Kopyala";
+        } else {
+            copyPytestBtn.textContent = "Kodu Kopyala";
+        }
+        copyPytestBtn.classList.remove("btn-copied");
     }, 1500);
 });
 
@@ -981,13 +1048,16 @@ useRlTestsBtn.addEventListener("click", () => {
     mutErrorBanner.classList.add("hidden");
     mutCodeEditor.value = rlCodeEditor.value;
     mutTestCodeEditor.value = tests;
+    triggerAnimation(mutCodeEditor, "flash-highlight");
+    triggerAnimation(mutTestCodeEditor, "flash-highlight");
 });
 
 async function runStory5() {
     mutErrorBanner.classList.add("hidden");
     renderNotices(mutNoticeBox, [], []);
-    runMutationBtn.disabled = true;
+    setButtonLoading(runMutationBtn, true);
     mutStatusBadge.textContent = "Mutantlar test ediliyor...";
+    mutStatusBadge.classList.add("is-pulsing");
 
     try {
         const res = await fetch("/api/story5/analyze", {
@@ -1046,13 +1116,16 @@ async function runStory5() {
                     `;
                 })
                 .join("");
+            animateRows(mutantsTableBody, "tr");
         }
+        triggerAnimation(mutStatusBadge, "value-pop");
     } catch (err) {
         mutErrorBanner.textContent = err.message;
         mutErrorBanner.classList.remove("hidden");
         mutStatusBadge.textContent = "Hata";
     } finally {
-        runMutationBtn.disabled = false;
+        setButtonLoading(runMutationBtn, false);
+        mutStatusBadge.classList.remove("is-pulsing");
     }
 }
 
@@ -1085,19 +1158,23 @@ function renderBatchResponse(data) {
     exportCsvBtn.disabled = false;
     exportJsonBtn.disabled = false;
     exportHtmlBtn.disabled = false;
+    [exportCsvBtn, exportJsonBtn, exportHtmlBtn].forEach((btn) => triggerAnimation(btn, "flash-highlight"));
 
     batchProtocolBox.classList.remove("hidden");
     batchProtocolBox.innerHTML = `
         <div><strong>Protokol:</strong> ${escapeHtml(data.protocol)}</div>
         <div class="muted-text">Rapor ID: <code>${escapeHtml(data.batch_id)}</code> • Toplam Süre: <strong>${data.total_duration_ms} ms</strong></div>
     `;
+    triggerAnimation(batchProtocolBox, "result-reveal");
 
     const cal = data.calibration_params || {};
     const trials = data.calibration_trials || [];
     const calBlock = document.getElementById("batchCalibrationBlock");
     if (trials.length > 0) {
         calBlock.classList.remove("hidden");
-        document.getElementById("batchCalibrationBody").innerHTML = trials
+        triggerAnimation(calBlock, "result-reveal");
+        const calBody = document.getElementById("batchCalibrationBody");
+        calBody.innerHTML = trials
             .map(
                 (t) => `
             <tr>
@@ -1111,6 +1188,7 @@ function renderBatchResponse(data) {
             </tr>`
             )
             .join("");
+        animateRows(calBody, "tr");
     } else {
         calBlock.classList.add("hidden");
     }
@@ -1151,6 +1229,8 @@ function renderBatchResponse(data) {
             </tr>`
         )
         .join("");
+    animateRows(batchSummaryBody, "tr");
+    animateRows(batchDetailsBody, "tr");
 }
 
 const PHASE_LABELS = { calibration: "Kalibrasyon", main_experiment: "Ana deney", external_test: "Dış test" };
@@ -1172,8 +1252,9 @@ async function runStory6Batch() {
         return;
     }
 
-    runBatchBtn.disabled = true;
+    setButtonLoading(runBatchBtn, true);
     batchProgressWrap.classList.remove("hidden");
+    triggerAnimation(batchProgressWrap, "result-reveal");
     batchProgressFill.style.width = "0%";
     batchProgressText.textContent = "Toplu test başlatılıyor...";
 
@@ -1204,7 +1285,7 @@ async function runStory6Batch() {
 
             if (status.status === "completed" && status.result) {
                 renderBatchResponse(status.result);
-                runBatchBtn.disabled = false;
+                setButtonLoading(runBatchBtn, false);
                 return;
             }
             if (status.status === "failed") {
@@ -1214,7 +1295,7 @@ async function runStory6Batch() {
                 poll().catch((err) => {
                     batchErrorBanner.textContent = err.message;
                     batchErrorBanner.classList.remove("hidden");
-                    runBatchBtn.disabled = false;
+                    setButtonLoading(runBatchBtn, false);
                 });
             }, 600);
         };
@@ -1222,7 +1303,7 @@ async function runStory6Batch() {
     } catch (err) {
         batchErrorBanner.textContent = err.message;
         batchErrorBanner.classList.remove("hidden");
-        runBatchBtn.disabled = false;
+        setButtonLoading(runBatchBtn, false);
     }
 }
 
@@ -1236,5 +1317,70 @@ exportJsonBtn.addEventListener("click", () => {
 exportHtmlBtn.addEventListener("click", () => {
     if (lastBatchId) window.open(`/api/story6/export/${lastBatchId}?format=html`, "_blank");
 });
+
+// ============================================================================
+// UI Mikro-Etkileşimleri ve Aksiyon Animasyonları (İçeriğe Dokunmadan)
+// ============================================================================
+
+function triggerAnimation(el, className) {
+    if (!el) return;
+    el.classList.remove(className);
+    void el.offsetWidth;
+    el.classList.add(className);
+}
+
+function setButtonLoading(btn, isLoading) {
+    if (!btn) return;
+    btn.disabled = isLoading;
+    btn.classList.toggle("is-loading", isLoading);
+}
+
+function animateRows(container, selector = "tr", maxStagger = 18) {
+    if (!container) return;
+    const rows = container.querySelectorAll(selector);
+    rows.forEach((row, idx) => {
+        row.classList.remove("row-enter");
+        row.style.animationDelay = `${Math.min(idx, maxStagger) * 22}ms`;
+        void row.offsetWidth;
+        row.classList.add("row-enter");
+    });
+}
+
+// Buton ve sekme tıklamalarında dalga (ripple) geri bildirimi
+document.addEventListener("pointerdown", (evt) => {
+    const target = evt.target.closest(".btn:not(:disabled), .nav-item:not(.disabled)");
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 0.75;
+    const ripple = document.createElement("span");
+    ripple.className = "btn-ripple";
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${evt.clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${evt.clientY - rect.top - size / 2}px`;
+    target.appendChild(ripple);
+    const cleanup = () => ripple.remove();
+    ripple.addEventListener("animationend", cleanup, { once: true });
+    setTimeout(cleanup, 650);
+});
+
+// KPI değerleri (US-3/4, US-5) güncellendiğinde görsel pop animasyonu uygula
+const kpiTargets = [
+    rlLineCov, rlBranchCov, rlTestCount, rlLift, rlTimeMs,
+    mutScore, mutCompRate, mutExecTime, mutKilledRatio, mutEquivHints,
+].filter(Boolean);
+
+const kpiObserver = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+        const el = m.target.nodeType === Node.TEXT_NODE ? m.target.parentElement : m.target;
+        if (el && el.textContent && el.textContent !== "-") {
+            triggerAnimation(el, "value-pop");
+        }
+    }
+});
+
+kpiTargets.forEach((el) =>
+    kpiObserver.observe(el, { childList: true, characterData: true, subtree: true })
+);
 
 loadHumanEvalProblems();
