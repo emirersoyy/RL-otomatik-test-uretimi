@@ -12,7 +12,7 @@
 | Metrik | Değer | Durum |
 | :--- | :---: | :---: |
 | **Quality Gate (`alert_status`)** | `OK` | **Passed** |
-| **Pytest Kod Kapsama (`coverage`)** | `%77.1` (analiz anı; 30.12.2026 yerel koşum: `%94`, 37 White-Box testi) | Doğrulandı (`coverage.xml`) |
+| **Kod Kapsama (`coverage`)** | Genel `%93.9`, yeni kod `%93.75` (eşik `≥ %80`); 37 White-Box testi | Doğrulandı (`coverage.xml`) |
 | **Güvenlik Açığı (`vulnerabilities`)** | `0` | Rating A |
 | **Güvenlik İnceleme Noktası (`security_hotspots`)** | `0` (`%100` incelendi) | Rating A |
 | **Kod Tekrarı (`duplicated_lines_density`)** | `%0.0` | Eşik `< %3.0` |
@@ -29,11 +29,7 @@
 
 ## 3. Ekran Görüntülerinin Durumu
 
-> **Dikkat:** Aşağıdaki ekran görüntüleri `56ce31a` commit'inin analizine aittir ve bu analizde
-> **Reliability notu C (2 açık bulgu)** görünmektedir. Bölüm 2'deki iki bulgu bu görüntüden *sonra*
-> kodda düzeltilmiştir. Teslimden önce son commit `main` dalına gönderilip SonarQube Cloud analizi
-> tamamlandıktan sonra görüntüler yenilenmeli (çerez bandı kapatılarak) ve Reliability notunun A
-> olduğu doğrulanmalıdır.
+Görüntüler `7c3adc3` commit'inin 30 Aralık 2026 tarihli analizine aittir (Kalite kapısı: **Başarılı**).
 
-- `docs/sonarqube/sonarqube_quality_gate_passed.png` — SonarQube Cloud Overall Summary & Quality Gate (**Passed**) ekran görüntüsü
-- `docs/sonarqube/sonarqube_new_code_overview.png` — SonarQube Cloud New Code Overview ekran görüntüsü
+- `docs/sonarqube/sonarqube_quality_gate_passed.png` — Kalite kapısı "Geçti" + Genel Kod özeti: 0 açık sorun, Güvenlik / Güvenilirlik / Bakım Kolaylığı **A**, kapsam %93,9, çoğaltma %0
+- `docs/sonarqube/sonarqube_new_code_overview.png` — Kalite kapısı "Geçti" + Yeni Kod özeti: 0 yeni sorun, kapsam %93,75 (gerekli ≥ %80), çoğaltma %0 (gerekli ≤ %3)
