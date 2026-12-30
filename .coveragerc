@@ -1,0 +1,9 @@
+# Kapsama ölçümü ayarları (pytest-cov ve SonarQube coverage.xml için).
+#
+# SandboxRunner işçisi kullanıcı kodunun satırlarını izlemek için kendi
+# sys.settrace izleyicisini kurar. Varsayılan (settrace tabanlı) kapsama
+# çekirdeği bu sırada devre dışı kaldığından işçi kodu "kapsanmamış" görünür.
+# sys.monitoring tabanlı çekirdek (Python 3.12+) settrace'ten bağımsız çalışır.
+[run]
+core = sysmon
+source = app

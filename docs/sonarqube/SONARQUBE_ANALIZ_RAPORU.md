@@ -12,7 +12,7 @@
 | Metrik | Değer | Durum |
 | :--- | :---: | :---: |
 | **Quality Gate (`alert_status`)** | `OK` | **Passed** |
-| **Pytest Kod Kapsama (`coverage`)** | `%77.1` (analiz anı; 30.12.2026 yerel koşum: `%82`, 35 White-Box testi) | Doğrulandı (`coverage.xml`) |
+| **Pytest Kod Kapsama (`coverage`)** | `%77.1` (analiz anı; 30.12.2026 yerel koşum: `%94`, 37 White-Box testi) | Doğrulandı (`coverage.xml`) |
 | **Güvenlik Açığı (`vulnerabilities`)** | `0` | Rating A |
 | **Güvenlik İnceleme Noktası (`security_hotspots`)** | `0` (`%100` incelendi) | Rating A |
 | **Kod Tekrarı (`duplicated_lines_density`)** | `%0.0` | Eşik `< %3.0` |

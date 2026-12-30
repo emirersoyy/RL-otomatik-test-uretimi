@@ -23,7 +23,7 @@ Uygulama **N-Katmanlı Mimari** ve **Singleton** tasarım kalıbı ile geliştir
   - `data/` — `humaneval_samples.jsonl` (164), `testgeneval_lite.jsonl` (27), `testgeneval.jsonl` (68); kökte `67_Phython_Code_Small_DataSet.xlsx` (67)
   - `scripts/` — `build_testgeneval_subsets.py` (gerçek TestGenEval verisinden alt küme derleme)
   - `templates/` & `static/` — Web arayüzü (US-1..US-6 sekmeleri)
-  - `tests/` — 35 White-Box birim/stres testi (`test_whitebox_unit.py`) ve 6 Selenium uçtan uca testi (`test_selenium_ui.py`)
+  - `tests/` — 37 White-Box birim/stres testi (`test_whitebox_unit.py`) ve 6 Selenium uçtan uca testi (`test_selenium_ui.py`)
   - `docs/` — Sözleşme, STD Test Dokümanı, US-6 deney raporları, SonarQube çıktıları
   - `extras/` — Ek uygulamalar (`1_snake_game_tests`, `2_amiral_batti_socket`, `3_labirent_fare_rl`, `4_testbird_rehberi`)
 
@@ -106,7 +106,7 @@ VS Code'da **F5** (`FastAPI: Uvicorn Çalıştır`) ile de başlatılabilir. Ara
 ### 3. Otomatik Testler
 
 ```powershell
-# 35 White-Box birim/stres testi + SonarQube uyumlu coverage.xml
+# 37 White-Box birim/stres testi + SonarQube uyumlu coverage.xml
 .\venv\Scripts\python.exe -m pytest tests/test_whitebox_unit.py -v --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml
 
 # 6 Selenium uçtan uca testi (headless Edge veya Chrome gerekir)

@@ -1021,3 +1021,319 @@ def test_wb27_us6_calibration_on_lite_only_and_real_dataset_provenance() -> None
     base = rl.generate_tests_and_coverage(RLCoverageRequest(code=code, episodes=10))
     heavy = rl.generate_tests_and_coverage(RLCoverageRequest(code=code, episodes=10, reward_coverage_weight=3.0))
     assert base.episode_history[0].total_reward != heavy.episode_history[0].total_reward
+
+
+# ============================================================================
+# WB-36..WB-37: Sandbox test çalıştırıcısının süreç içi (in-process) kapsamı
+# ============================================================================
+
+_WB36_SOURCE = (
+    "class Hesap:\n"
+    "    def __init__(self, bakiye):\n"
+    "        self.bakiye = bakiye\n"
+    "    def cek(self, tutar):\n"
+    "        if tutar <= 0:\n"
+    "            raise ValueError('tutar pozitif olmali')\n"
+    "        if tutar > self.bakiye:\n"
+    "            return False\n"
+    "        self.bakiye -= tutar\n"
+    "        return True\n"
+    "    @staticmethod\n"
+    "    def kur(tl):\n"
+    "        return tl * 2\n"
+    "\n"
+    "def topla(a, b):\n"
+    "    print('topla', a, b)\n"
+    "    return a + b\n"
+)
+
+_WB36_TESTS = '''
+import math
+import unittest
+import pytest
+import banka
+import banka as bnk
+import paket.banka
+from banka import topla, Hesap
+from paket.banka import topla as ekle
+from .banka import *
+
+SABIT = 5
+
+
+@pytest.fixture
+def hesap():
+    h = Hesap(100)
+    yield h
+    h.bakiye = 0
+
+
+@pytest.fixture
+def zengin(hesap):
+    hesap.bakiye = 1000
+    return hesap
+
+
+def test_importlar():
+    assert banka.topla(1, 2) == bnk.topla(1, 2) == ekle(1, 2) == paket.banka.topla(1, 2) == 3
+    assert math.isclose(topla(0.1, 0.2), 0.3)
+
+
+def test_fixture_zinciri(zengin, capsys, tmp_path, monkeypatch):
+    assert zengin.cek(900) is True
+    topla(1, 1)
+    assert "topla 1 1" in capsys.readouterr().out
+    (tmp_path / "a.txt").write_text("x")
+    monkeypatch.setattr(Hesap, "kur", staticmethod(lambda tl: 7))
+    assert Hesap.kur(1) == 7
+
+
+@pytest.mark.parametrize("a,b,beklenen", [(1, 2, 3), pytest.param(2, 2, 4), (1, 1, 9)])
+def test_parametreli(a, b, beklenen):
+    assert topla(a, b) == beklenen
+
+
+@pytest.mark.parametrize("n", [1, pytest.param(2)])
+def test_tek_parametre(n):
+    assert topla(n, 0) == n
+
+
+@pytest.mark.skip(reason="atlanir")
+def test_atlanan():
+    assert False
+
+
+@pytest.mark.skipif(True, reason="kosul")
+def test_kosullu_atlanan():
+    assert False
+
+
+@pytest.mark.xfail
+def test_beklenen_hata():
+    assert topla(1, 1) == 3
+
+
+def test_tanimsiz_isim():
+    assert yok_boyle_bir_sey(1) == 1
+
+
+def test_calisma_hatasi():
+    Hesap(1).cek(0)
+
+
+def test_bilinmeyen_fixture(olmayan_fixture):
+    pass
+
+
+def test_varsayilan_ve_yildiz(x=1, *args, **kwargs):
+    assert x == 1
+
+
+async def test_async():
+    assert topla(2, 2) == 4
+
+
+def test_pytest_skip_cagrisi():
+    pytest.skip("calisirken atla")
+
+
+class TestPytestSinifi:
+    @classmethod
+    def setup_class(cls):
+        cls.ortak = 3
+
+    def setup_method(self, method):
+        self.h = Hesap(10)
+
+    def teardown_method(self, method):
+        self.h = None
+
+    def test_cek(self):
+        assert self.h.cek(self.ortak) is True
+
+    @pytest.mark.parametrize("tutar", [20, 30])
+    def test_yetersiz(self, tutar):
+        assert self.h.cek(tutar) is False
+
+
+class HesapUnittest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.baslangic = 50
+
+    def setUp(self):
+        self.h = Hesap(self.baslangic)
+        self.addCleanup(lambda: None)
+
+    def tearDown(self):
+        self.h = None
+
+    def test_gecer(self):
+        self.assertTrue(self.h.cek(10))
+
+    def test_kalir(self):
+        self.assertEqual(self.h.bakiye, 999)
+
+    @unittest.skip("unittest skip")
+    def test_atla(self):
+        self.fail("calismamali")
+
+    def test_skiptest(self):
+        raise unittest.SkipTest("calisirken")
+
+    def test_raises(self):
+        with self.assertRaises(ValueError):
+            self.h.cek(-1)
+
+
+class BozukKurulum(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        raise RuntimeError("kurulum patladi")
+
+    def test_a(self):
+        pass
+
+
+class TestKurucuHatasi:
+    def __init__(self):
+        raise RuntimeError("ornek olusmadi")
+
+    def test_b(self):
+        pass
+
+
+class TestTeardownHatasi:
+    def teardown_method(self):
+        raise RuntimeError("temizlik patladi")
+
+    def test_c(self):
+        pass
+
+
+class YardimciSinif:
+    def test_gorunmemeli(self):
+        raise AssertionError("Test* ile baslamayan sinif toplanmamali")
+'''
+
+
+def _wb_run_tests(code: str, test_code: str, **extra):
+    task = {"mode": "run_tests", "code": code, "test_code": test_code}
+    task.update(extra)
+    return _execute_task_in_worker(task)
+
+
+def test_wb36_inprocess_test_runner_formats_and_statuses() -> None:
+    """WB-36: Mini test çalıştırıcı; import bağlama, fixture, parametrize, unittest ve durum sınıflandırması."""
+    res = _wb_run_tests(_WB36_SOURCE, _WB36_TESTS)
+    status = {r["name"]: r["status"] for r in res["test_results"]}
+
+    assert set(res["rewritten_imports"]) == {"banka", "paket.banka", ".banka"}
+    assert status["test_importlar"] == "passed"
+    assert status["test_fixture_zinciri"] == "passed"
+    assert [status[f"test_parametreli[{i}]"] for i in range(3)] == ["passed", "passed", "failed"]
+    assert status["test_tek_parametre[0]"] == status["test_tek_parametre[1]"] == "passed"
+    assert status["test_atlanan"] == status["test_kosullu_atlanan"] == status["test_pytest_skip_cagrisi"] == "skipped"
+    assert status["test_beklenen_hata"] == "passed"
+    assert status["test_tanimsiz_isim"] == status["test_bilinmeyen_fixture"] == "compile_error"
+    assert status["test_calisma_hatasi"] == "error"
+    assert status["test_varsayilan_ve_yildiz"] == status["test_async"] == "passed"
+    assert status["TestPytestSinifi::test_cek"] == "passed"
+    assert status["TestPytestSinifi::test_yetersiz[0]"] == status["TestPytestSinifi::test_yetersiz[1]"] == "passed"
+    assert status["HesapUnittest::test_gecer"] == status["HesapUnittest::test_raises"] == "passed"
+    assert status["HesapUnittest::test_kalir"] == "failed"
+    assert status["HesapUnittest::test_atla"] == status["HesapUnittest::test_skiptest"] == "skipped"
+    assert status["BozukKurulum::test_a"] == status["TestKurucuHatasi::test_b"] == "error"
+    assert status["TestTeardownHatasi::test_c"] == "error"
+    assert not any(name.startswith("YardimciSinif") for name in status)
+
+    assert res["ok"] is False and res["exception_type"] == "AssertionError"
+    assert res["tests_run"] == len(status) - res["tests_skipped"]
+    assert res["tests_compile_errors"] == 2 and res["tests_failed"] == 2 and res["tests_skipped"] == 5
+    assert res["tests_passed"] + res["tests_failed"] + res["tests_errors"] + res["tests_compile_errors"] == res["tests_run"]
+    assert 9 in res["executed_lines"]  # Hesap.cek içindeki bakiye güncellemesi kapsandı
+
+    # Seçimli koşum: yalnızca istenen kimlikler (fonksiyon, parametre ve sınıf metodu)
+    wanted = ["test_importlar", "test_parametreli[1]", "HesapUnittest::test_gecer", "TestPytestSinifi::test_yetersiz[1]"]
+    sel = _wb_run_tests(_WB36_SOURCE, _WB36_TESTS, select_tests=wanted)
+    assert sorted(r["name"] for r in sel["test_results"]) == sorted(wanted)
+    assert sel["ok"] is True and sel["exception_type"] is None
+
+
+def test_wb37_inprocess_module_level_check_and_class_calls() -> None:
+    """WB-37: Modül düzeyi/HumanEval check akışları, hata sınıflandırması ve sınıf metodu çağrı türleri."""
+    src = "def f(x):\n    return x + 1\n\ndef g(x):\n    return x * 2\n"
+
+    assert _wb_run_tests(src, "")["tests_run"] == 0
+    assert _wb_run_tests(src, "   \n")["test_results"] == []
+
+    plain = _wb_run_tests(src, "assert f(1) == 2\nassert g(2) == 4\n")
+    assert [r["status"] for r in plain["test_results"]] == ["passed"] and plain["ok"] is True
+
+    only_assign = _wb_run_tests(src, "import math\nx = f(1)\n'belge'\n")
+    assert only_assign["test_results"] == []
+
+    failing = _wb_run_tests(src, "assert f(1) == 99\n")
+    assert failing["test_results"][0]["status"] == "failed" and failing["exception_type"] == "AssertionError"
+
+    undefined = _wb_run_tests(src, "assert h(1) == 2\n")
+    assert undefined["test_results"][0]["status"] == "compile_error" and undefined["exception_type"] == "TestError"
+
+    # Kurulu olmayan modül kullanıcı modülü sayılır; kaynakta olmayan isim çağrılınca derlenmemiş sayılır
+    user_mod = _wb_run_tests(src, "from hesap_modulum import f, olmayan\nassert f(1) == 2\nolmayan(1)\n")
+    assert user_mod["rewritten_imports"] == ["hesap_modulum"]
+    assert user_mod["test_results"][0]["status"] in ("compile_error", "error")
+    real_lib = _wb_run_tests(src, "from math import olmayan_isim_xyz\n")
+    assert real_lib["test_results"][0]["status"] == "compile_error"
+
+    runtime = _wb_run_tests(src, "1 / 0\n")
+    assert runtime["test_results"][0]["status"] == "error"
+
+    skipped = _wb_run_tests(src, "import unittest\nraise unittest.SkipTest('hepsi')\n")
+    assert skipped["test_results"][0]["status"] == "skipped" and skipped["tests_run"] == 0
+
+    bad_syntax = _wb_run_tests(src, "def test_x(:\n    pass\n")
+    assert bad_syntax["syntax_error"] and bad_syntax["test_results"][0]["status"] == "compile_error"
+
+    # HumanEval biçimi: check(candidate); entry_point verilmezse son fonksiyon aday olur
+    check_code = "def check(candidate):\n    assert candidate(2) == 3\n"
+    assert _wb_run_tests(src, check_code, entry_point="f")["test_results"][0] == {"name": "check", "status": "passed", "message": ""}
+    assert _wb_run_tests(src, check_code)["test_results"][0]["status"] == "failed"  # son fonksiyon g
+    assert _wb_run_tests(src, check_code, entry_point="f", select_tests=["check"])["tests_passed"] == 1
+    assert _wb_run_tests(src, check_code, entry_point="f", select_tests=["baska"])["test_results"] == []
+
+    # Sınıf metodu çağrı türleri
+    cls_src = (
+        "class Sayac:\n"
+        "    def __init__(self, bas, adim=1):\n"
+        "        self.deger = bas\n"
+        "        self.adim = adim\n"
+        "    def artir(self, kez):\n"
+        "        self.deger += self.adim * kez\n"
+        "        return self.deger\n"
+        "    @staticmethod\n"
+        "    def kare(x):\n"
+        "        return x * x\n"
+        "    def __repr__(self):\n"
+        "        raise RuntimeError('repr yok')\n"
+        "    def kendim(self):\n"
+        "        return self\n"
+    )
+
+    def call(entry, args, **extra):
+        task = {"mode": "call_function", "code": cls_src, "entry_point": entry, "args": args}
+        task.update(extra)
+        return _execute_task_in_worker(task)
+
+    inst = call("Sayac.artir", (10, 2, 3), call_kind="method", ctor_arity=2)
+    assert inst["ok"] is True and inst["return_value_repr"] == "16"
+    static = call("Sayac.kare", (4,), call_kind="static")
+    assert static["ok"] is True and static["return_value_repr"] == "16"
+    opaque = call("Sayac.kendim", (1,), call_kind="method", ctor_arity=1)
+    assert opaque["ok"] is True and opaque["return_value_repr"] == "<unrepresentable>"
+    assert call("Sayac.yok", (1,))["ok"] is False
+    assert call("Olmayan.artir", (1,))["ok"] is False
+    by_code = _execute_task_in_worker(
+        {"mode": "call_function", "code": cls_src, "entry_point": "Sayac.kare", "args_code": "(Sayac.kare(2),)", "call_kind": "static"}
+    )
+    assert by_code["return_value_repr"] == "16"
