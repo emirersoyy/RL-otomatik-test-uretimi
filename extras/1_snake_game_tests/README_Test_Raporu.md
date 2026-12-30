@@ -127,3 +127,39 @@
 python extras/1_snake_game_tests/snake_vb_simulator_and_tests.py
 python -m pytest extras/1_snake_game_tests/snake_vb_simulator_and_tests.py -v
 ```
+
+---
+
+## 5. Gerçek `Snake_Game.exe` Üzerinde Koşum ve Ekran Görüntüleri (30.12.2026)
+
+Bölüm 3'teki 7 test senaryosu, simülasyona ek olarak ödev paketindeki **derlenmiş gerçek oyun** (`1-Odev-Snake_Game/Snake_Game/bin/Debug/Snake_Game.exe`) üzerinde de koşturulmuştur. Koşum `snake_exe_driver.py` ile yapılır: betik oyunu başlatır, tuşları `WM_CHAR` iletisiyle forma gönderir, yılan/yem konumlarını formun alt pencerelerinden okur ve pencerenin görüntüsünü `screenshots/` klasörüne kaydeder. Ölçülen ham değerler `screenshots/gercek_exe_sonuclari.json` dosyasındadır.
+
+> **Çalıştırma notu:** `Snake_Game.exe` .NET Framework 2.0/3.5 hedeflidir. Bu sürüm kurulu olmayan Windows 10/11 makinelerde oyun açılmaz ve Windows ".NET Framework 3.5" kurulumunu ister. Kurulum yapmadan çalıştırmak için bu klasördeki `Snake_Game.exe.config` dosyası `Snake_Game.exe` ile aynı klasöre kopyalanır (oyunu kurulu .NET 4.x üzerinde çalıştırır; exe değiştirilmez).
+
+```powershell
+# zip'i bir klasöre açın, Snake_Game.exe.config dosyasını bin\Debug içine kopyalayın, sonra:
+.\venv\Scripts\python.exe extras/1_snake_game_tests/snake_exe_driver.py <...>\bin\Debug\Snake_Game.exe extras/1_snake_game_tests/screenshots
+```
+
+| Test | Gerçek oyunda yapılan | Gerçek oyunda gözlenen | Durum | Ekran görüntüsü |
+| :--- | :--- | :--- | :---: | :--- |
+| **TC-01** | 2 yem yendi (`lenght_of_Snake = 3`), yılan sağa giderken `'a'` gönderildi | Bir sonraki adımda `"You Lost Lose"` kutusu çıktı; ters yön engellenmedi | **FAIL** | `tc01_ters_yon_you_lost_lose.png` |
+| **TC-02** | Oyun açıldı; formdaki 10×10 yılan kontrolleri sayıldı | Kodda 2 segment (`snake(0)`, `snake(1)`) var, formda yalnızca **1** kontrol var; 1 yemden sonra kodda 3, formda **2** | **FAIL** | `tc02_baslangic_tek_segment.png` |
+| **TC-03** | Büyük harf `'D'` gönderildi, 1 sn beklendi | Baş `(322, 243)` konumunda kaldı; yılan hareket etmedi | **FAIL** | `tc03_buyuk_harf_D_hareket_yok.png` |
+| **TC-04** | 1 yem yendi (`lenght_of_Snake = 2`), sağa giderken `'a'` ile 180° dönüldü | Baş, son kuyruk parçası `snake(2)`'nin koordinatına girdi; çarpışma algılanmadı, oyun sürdü | **FAIL** | `tc04_son_kuyruk_parcasi_carpisma_yok.png` |
+| **TC-05** | `'d'` ile 3 adım, `'s'` ile 3 adım | Baş `(322,243)` → `(352,243)` → `(352,273)`; her adım tam 10 px, hata kutusu yok | **PASS** | `tc05_d_ve_s_ile_hareket.png` |
+| **TC-06** | `'a'` ile sol duvara gidildi | 32 adım sonra baş `Left = 2 < 12`; `"You Lost"` kutusu çıktı ve yılan durdu | **PASS** | `tc06_sol_duvar_you_lost.png` |
+| **TC-07** | Yılan yeme yönlendirildi | Yem yenince yeni yem saha içinde başka konuma taşındı, formdaki segment sayısı 1 → 2 oldu | **PASS** | `tc07_once_yem_yenmeden.png`, `tc07_sonra_yem_yendi.png` |
+
+**Gerçek koşumdan çıkan iki not:**
+- **TC-03:** Gerçek oyunda görülen kusur, büyük harfle yılanın hiç hareket etmemesidir. Bölüm 3'te anlatılan "hız `(0,0)` iken `You Lost Lose`" durumu yalnızca simülasyonda (uzunluk ≥ 2 iken hız sıfırlanırsa) oluşur; gerçek oyunda hız ilk geçerli tuştan sonra bir daha `(0,0)` olmadığı için bu yolla tetiklenemez.
+- **TC-04 ve TC-01 aynı hareketle ayrışır:** Uzunluk 2 iken 180° dönüşte baş yalnızca *son* parçaya (`snake(2)`) denk gelir ve döngü onu atladığı için oyun sürer (TC-04). Uzunluk 3 iken aynı dönüşte baş `snake(2)`'ye çarpar; bu kez `snake(2)` son parça olmadığı için `"You Lost Lose"` çıkar (TC-01).
+
+![TC-01](screenshots/tc01_ters_yon_you_lost_lose.png)
+![TC-02](screenshots/tc02_baslangic_tek_segment.png)
+![TC-03](screenshots/tc03_buyuk_harf_D_hareket_yok.png)
+![TC-04](screenshots/tc04_son_kuyruk_parcasi_carpisma_yok.png)
+![TC-05](screenshots/tc05_d_ve_s_ile_hareket.png)
+![TC-06](screenshots/tc06_sol_duvar_you_lost.png)
+![TC-07 önce](screenshots/tc07_once_yem_yenmeden.png)
+![TC-07 sonra](screenshots/tc07_sonra_yem_yendi.png)

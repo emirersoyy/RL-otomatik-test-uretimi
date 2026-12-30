@@ -1,0 +1,139 @@
+{
+ "TC-02": {
+  "mantiksal_segment": 2,
+  "formdaki_segment_kontrolu": 1,
+  "bas": [
+   322,
+   243
+  ],
+  "sonuc": "FAIL",
+  "yemden_sonra": {
+   "mantiksal_segment": 3,
+   "formdaki_segment_kontrolu": 2
+  }
+ },
+ "TC-03": {
+  "girdi": "D (büyük harf)",
+  "once": [
+   322,
+   243
+  ],
+  "1sn_sonra": [
+   322,
+   243
+  ],
+  "iletisim_kutusu": false,
+  "sonuc": "FAIL"
+ },
+ "TC-05": {
+  "bas_izi": [
+   [
+    322,
+    243
+   ],
+   [
+    332,
+    243
+   ],
+   [
+    342,
+    243
+   ],
+   [
+    352,
+    243
+   ],
+   [
+    352,
+    253
+   ],
+   [
+    352,
+    263
+   ],
+   [
+    352,
+    273
+   ]
+  ],
+  "adimlar": [
+   [
+    10,
+    0
+   ],
+   [
+    10,
+    0
+   ],
+   [
+    10,
+    0
+   ],
+   [
+    0,
+    10
+   ],
+   [
+    0,
+    10
+   ],
+   [
+    0,
+    10
+   ]
+  ],
+  "sonuc": "PASS"
+ },
+ "TC-06": {
+  "tick": 32,
+  "bas": [
+   2,
+   243
+  ],
+  "saha_sol_sinir": 12,
+  "mesaj": "You Lost",
+  "sonuc": "PASS"
+ },
+ "TC-07": {
+  "yem_once": [
+   374,
+   243
+  ],
+  "yem_sonra": [
+   547,
+   142
+  ],
+  "yem_saha_icinde": true,
+  "formdaki_segment": 2,
+  "mantiksal_segment": 3,
+  "sonuc": "PASS"
+ },
+ "TC-04": {
+  "lenght_of_Snake": 2,
+  "donus_oncesi_bas": [
+   432,
+   243
+  ],
+  "donus_sonrasi_bas": [
+   382,
+   243
+  ],
+  "iletisim_kutusu": false,
+  "oyun_suruyor": true,
+  "sonuc": "FAIL"
+ },
+ "TC-01": {
+  "lenght_of_Snake": 3,
+  "ikinci_yem_yendi": true,
+  "donus_oncesi_bas": [
+   292,
+   143
+  ],
+  "bas": [
+   282,
+   143
+  ],
+  "mesaj": "You Lost Lose",
+  "sonuc": "FAIL"
+ }
+}
