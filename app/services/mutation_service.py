@@ -24,6 +24,7 @@ from app.models.schemas import (
     MutationRequest,
     MutationResponse,
     RLCoverageRequest,
+    UnitTestResult,
 )
 from app.services.rl_agent_service import RLAgentService
 from app.services.sandbox_runner import SandboxRunner
@@ -99,6 +100,18 @@ class _SingleNodeMutator(ast.NodeTransformer):
         return super().visit(node)
 
 
+@dataclass
+class _CompilationStats:
+    """Test paketinin derlenme / geçme ölçüm sonucu."""
+
+    compilation_rate: float
+    compiled: int
+    total: int
+    runnable_code: str
+    passing_ids: List[str]
+    results: List[UnitTestResult]
+
+
 class MutationService:
     """US-5 Mutation Score, Test Execution Time ve Compilation Rate hesaplayıcısı."""
 
@@ -142,26 +155,44 @@ class MutationService:
             )
             used_test_code = rl_resp.pytest_suite_code
 
-        comp_rate, compiled_cnt, total_cnt, clean_test_code = self._measure_compilation_rate(
+        stats = self._measure_compilation_rate(
             code=code,
             test_code=used_test_code,
             timeout_sec=request.timeout_sec,
         )
+        comp_rate, compiled_cnt, total_cnt = stats.compilation_rate, stats.compiled, stats.total
+        clean_test_code = stats.runnable_code
+        passing_ids = stats.passing_ids
+        pass_rate = round((len(passing_ids) / total_cnt) * 100.0, 2) if total_cnt else 0.0
 
-        # Orijinal kod üzerinde test paketinin baz çalışma süresini ölç
+        # Orijinal kod üzerinde yalnızca geçen testlerin baz çalışma süresini ve kapsamasını ölç
         base_res, _ = self._sandbox.run_code_and_tests(
             code=code,
             test_code=clean_test_code,
             timeout_sec=max(1.0, request.timeout_sec * 1.5),
+            select_tests=passing_ids or None,
         )
         base_exec_ms = round(base_res.duration_ms, 3)
 
-        if not clean_test_code.strip() or compiled_cnt == 0:
+        if not passing_ids:
+            if total_cnt == 0:
+                note = "Çalıştırılabilir test bulunamadı; mutasyon analizi yapılamadı."
+            elif compiled_cnt == 0:
+                note = "Testlerin hiçbiri derlenemedi (sözdizimi / tanımsız isim / import hatası); mutasyon analizi yapılamadı."
+            else:
+                note = (
+                    f"{compiled_cnt}/{total_cnt} test derlendi ancak hiçbiri orijinal kodda geçmedi. "
+                    "Mutasyon analizi, orijinal kodda geçen testlerle yapılır; önce testleri düzeltin."
+                )
             return MutationResponse(
                 compilation_ok=True,
                 compilation_rate=comp_rate,
                 compiled_tests_count=compiled_cnt,
                 total_tests_count=total_cnt,
+                passed_tests_count=0,
+                test_pass_rate=0.0,
+                note=note,
+                test_results=stats.results,
                 mutation_score=0.0,
                 test_execution_time_ms=base_exec_ms,
                 total_analysis_time_ms=round(
@@ -188,6 +219,7 @@ class MutationService:
                 code=cand.mutated_source,
                 test_code=clean_test_code,
                 timeout_sec=per_mutant_timeout,
+                select_tests=passing_ids,
             )
 
             is_equiv = False
@@ -245,6 +277,14 @@ class MutationService:
             compilation_rate=comp_rate,
             compiled_tests_count=compiled_cnt,
             total_tests_count=total_cnt,
+            passed_tests_count=len(passing_ids),
+            test_pass_rate=pass_rate,
+            note=(
+                None
+                if len(passing_ids) == total_cnt
+                else f"{total_cnt - len(passing_ids)} test orijinal kodda geçmediği için mutasyon analizinin dışında tutuldu."
+            ),
+            test_results=stats.results,
             mutation_score=mut_score,
             total_mutants=total_mutants,
             killed_mutants=killed,
@@ -262,71 +302,43 @@ class MutationService:
         code: str,
         test_code: str,
         timeout_sec: float,
-    ) -> Tuple[float, int, int, str]:
-        """Test paketindeki test fonksiyonlarının derlenme ve geçerli çalışma oranını ölçer."""
-        if not test_code.strip():
-            return 0.0, 0, 0, ""
+    ) -> "_CompilationStats":
+        """Test paketinin Compilation Rate değerini ve orijinal kodda geçen testleri ölçer.
 
+        Compilation Rate = derlenebilen test sayısı / toplam test sayısı. Bir test; sözdizimi
+        hatası, tanımsız isim (NameError) veya çözülemeyen import içeriyorsa "derlenemedi"
+        sayılır. Assertion'ı başarısız olan veya çalışma zamanı hatası veren test derlenmiş
+        kabul edilir; bu testler ayrı olarak "geçme oranı"nda raporlanır.
+        """
+        if not test_code.strip():
+            return _CompilationStats(0.0, 0, 0, "", [], [])
+
+        unparsable = 0
+        runnable = test_code
         try:
-            t_tree = ast.parse(test_code)
+            ast.parse(test_code)
         except SyntaxError:
-            # Satır bazlı ayıklama: geçerli def test_* bloklarını kurtarmayı dene
+            # Satır bazlı ayıklama: sözdizimi geçerli def test_* bloklarını kurtar
             blocks = self._salvage_test_blocks(test_code)
-            if not blocks:
-                return 0.0, 0, 1, ""
             valid_blocks: List[str] = []
             for blk in blocks:
                 try:
                     ast.parse(blk)
-                    res, _ = self._sandbox.run_code_and_tests(code, blk, timeout_sec=timeout_sec)
-                    if res.syntax_error is None and res.ok:
-                        valid_blocks.append(blk)
+                    valid_blocks.append(blk)
                 except SyntaxError:
-                    continue
-            rate = round((len(valid_blocks) / len(blocks)) * 100.0, 2)
-            return rate, len(valid_blocks), len(blocks), "\n\n".join(valid_blocks)
+                    unparsable += 1
+            if not valid_blocks:
+                return _CompilationStats(0.0, 0, max(1, len(blocks)), "", [], [])
+            runnable = "\n\n".join(valid_blocks)
 
-        imports = [
-            ast.unparse(stmt)
-            for stmt in t_tree.body
-            if isinstance(stmt, (ast.Import, ast.ImportFrom))
-        ]
-        test_defs = [
-            stmt
-            for stmt in t_tree.body
-            if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and stmt.name.startswith("test_")
-        ]
-
-        if not test_defs:
-            res, _ = self._sandbox.run_code_and_tests(code, test_code, timeout_sec=timeout_sec)
-            if res.syntax_error is None and res.ok:
-                return 100.0, 1, 1, test_code
-            return (100.0 if res.syntax_error is None else 0.0), (1 if res.ok else 0), 1, test_code
-
-        # Tüm testler tek seferde geçiyorsa hızlı yol (%100 Compilation Rate)
-        fast_res, raw = self._sandbox.run_code_and_tests(code, test_code, timeout_sec=timeout_sec)
-        if fast_res.ok and raw.get("tests_passed") == len(test_defs):
-            return 100.0, len(test_defs), len(test_defs), test_code
-
-        # Aksi halde tek tek hangi testlerin derlenip orijinal kodla uyumlu çalıştığını ayıkla
-        header = "\n".join(imports)
-        valid_fns: List[str] = []
-        for fn_node in test_defs:
-            fn_src = ast.unparse(fn_node)
-            single_suite = f"{header}\n\n{fn_src}\n".strip()
-            s_res, _ = self._sandbox.run_code_and_tests(
-                code, single_suite, timeout_sec=min(timeout_sec, 0.5)
-            )
-            if s_res.syntax_error is None and s_res.ok:
-                valid_fns.append(fn_src)
-
-        total = len(test_defs)
-        compiled_ok = len(valid_fns)
-        # Sözdizimsel olarak tüm test_defs derlendi; orijinal kodda geçenleri mutasyon için kullan
-        clean_suite = f"{header}\n\n" + "\n\n".join(valid_fns) if valid_fns else test_code
-        comp_rate = round((compiled_ok / total) * 100.0, 2) if total > 0 else 0.0
-        return comp_rate, compiled_ok, total, clean_suite.strip()
+        _, raw = self._sandbox.run_code_and_tests(code, runnable, timeout_sec=max(1.0, timeout_sec * 1.5))
+        results = [UnitTestResult(**item) for item in raw.get("test_results", [])]
+        counted = [r for r in results if r.status != "skipped"]
+        total = len(counted) + unparsable
+        compiled = sum(1 for r in counted if r.status != "compile_error")
+        passing = [r.name for r in counted if r.status == "passed"]
+        rate = round((compiled / total) * 100.0, 2) if total else 0.0
+        return _CompilationStats(rate, compiled, total, runnable, passing, results)
 
     def _salvage_test_blocks(self, raw_test_code: str) -> List[str]:
         blocks: List[str] = []

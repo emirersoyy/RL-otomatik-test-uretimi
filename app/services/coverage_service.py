@@ -12,7 +12,7 @@ import ast
 from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Set
 
-from app.models.schemas import CoverageReport, FunctionCoverageItem, LineCoverageItem
+from app.models.schemas import CoverageReport, FunctionCoverageItem, LineCoverageItem, UnitTestResult
 from app.services.sandbox_runner import SandboxRunner
 
 
@@ -255,6 +255,7 @@ class CoverageService:
         code: str,
         test_code: str = "",
         timeout_sec: float = 1.0,
+        entry_point: Optional[str] = None,
     ) -> CoverageReport:
         """Kaynak kodu ve test kodunu birlikte izole çalıştırarak CoverageReport döner."""
         try:
@@ -274,6 +275,7 @@ class CoverageService:
             code=code,
             test_code=test_code,
             timeout_sec=timeout_sec,
+            entry_point=entry_point,
         )
         if exec_res.syntax_error:
             raw_lines = code.splitlines()
@@ -292,7 +294,7 @@ class CoverageService:
             runtime_err = f"{exec_res.exception_type}: {exec_res.exception_msg}"
 
         raw_hits = {int(k): int(v) for k, v in raw.get("line_hits", {}).items()}
-        return self.build_report_from_traces(
+        report = self.build_report_from_traces(
             code=code,
             targets=targets,
             executed_lines=exec_res.executed_lines,
@@ -302,3 +304,29 @@ class CoverageService:
             timed_out=exec_res.timed_out,
             runtime_error=runtime_err,
         )
+        self._attach_test_stats(report, raw, test_code)
+        return report
+
+    @staticmethod
+    def _attach_test_stats(report: CoverageReport, raw: Dict[str, object], test_code: str) -> None:
+        """Test bazlı geçti/kaldı/derlenemedi sayılarını ve kullanıcı uyarılarını rapora ekler."""
+        results = raw.get("test_results") or []
+        report.test_results = [UnitTestResult(**item) for item in results]  # type: ignore[arg-type]
+        for key in ("tests_run", "tests_passed", "tests_failed", "tests_errors", "tests_compile_errors", "tests_skipped"):
+            setattr(report, key, int(raw.get(key, 0) or 0))
+
+        rewritten = [m for m in (raw.get("rewritten_imports") or []) if m]  # type: ignore[union-attr]
+        if rewritten:
+            report.warnings.append(
+                "Test kodundaki şu modül import'ları yapıştırılan kaynak koda yönlendirildi: "
+                + ", ".join(sorted(set(rewritten)))
+            )
+        if report.timed_out:
+            report.warnings.append("Test koşumu zaman aşımına uğradı; kapsama değerleri eksik olabilir.")
+        elif test_code.strip() and not results:
+            report.warnings.append(
+                "Test kodunda çalıştırılabilir test bulunamadı. Desteklenen biçimler: test_* fonksiyonları, "
+                "Test* sınıfları, unittest.TestCase sınıfları, check(candidate) ve düz assert satırları."
+            )
+        elif not test_code.strip():
+            report.warnings.append("Test kodu boş; yalnızca modül düzeyi satırlar çalıştırıldı.")

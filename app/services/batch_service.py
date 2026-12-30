@@ -9,7 +9,7 @@ import json
 import threading
 import time
 import uuid
-from typing import Dict, List, Literal, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from app.models.schemas import (
     BatchJobStatus,
@@ -37,6 +37,19 @@ class BatchService:
         "HumanEval": (3, "external_test"),
         "67_Phython_Code_Small": (4, "external_test"),
     }
+    CALIBRATION_DATASET = "TestGenEvalLite"
+    # (kapsama ödülü ağırlığı, dal yaklaşma bonusu ağırlığı, başlangıç epsilon) aday ızgarası;
+    # ilk satır varsayılan yapılandırmadır
+    CALIBRATION_GRID: Tuple[Tuple[float, float, float], ...] = (
+        (1.0, 0.25, 0.9),
+        (1.0, 0.0, 0.9),
+        (1.0, 1.0, 0.9),
+        (2.0, 0.25, 0.9),
+        (1.0, 0.25, 0.5),
+        (1.0, 1.0, 0.5),
+        (2.0, 0.25, 0.5),
+    )
+    MAX_CALIBRATION_PROBLEMS = 12
 
     def __init__(
         self,
@@ -71,7 +84,7 @@ class BatchService:
         problem: DatasetProblem,
         phase: PhaseType,
         request: BatchRunRequest,
-        cal_params: Dict[str, float],
+        cal_params: Dict[str, Any],
     ) -> BatchProblemResult:
         rl_req = RLCoverageRequest(
             code=problem.full_code,
@@ -81,6 +94,7 @@ class BatchService:
             calibration_source="TestGenEvalLite",
             reward_coverage_weight=cal_params["reward_coverage_weight"],
             reward_approach_weight=cal_params["reward_approach_weight"],
+            epsilon_start=cal_params["epsilon_start"],
         )
         rl_resp = self._rl.generate_tests_and_coverage(rl_req)
 
@@ -97,6 +111,13 @@ class BatchService:
 
         mutation_score = 0.0
         total_ms = rl_resp.generation_time_ms
+        # Üretilen testlerin derlenme oranı: nihai doğrulama koşumundaki test bazlı sonuçlardan
+        rep_ = rl_resp.coverage_report
+        test_comp_rate = (
+            round(((rep_.tests_run - rep_.tests_compile_errors) / rep_.tests_run) * 100.0, 2)
+            if rep_.tests_run
+            else 0.0
+        )
         if request.include_mutation:
             mut_req = MutationRequest(
                 code=problem.full_code,
@@ -106,6 +127,8 @@ class BatchService:
             )
             mut_resp = self._mutation.analyze(mut_req)
             mutation_score = mut_resp.mutation_score
+            if mut_resp.total_tests_count:
+                test_comp_rate = mut_resp.compilation_rate
             total_ms = round(total_ms + mut_resp.total_analysis_time_ms, 2)
 
         return BatchProblemResult(
@@ -117,6 +140,7 @@ class BatchService:
             line_cover_rate=rl_resp.cover_rate,
             branch_cover_rate=rl_resp.branch_cover_rate,
             test_count=rl_resp.test_count,
+            test_compilation_rate=test_comp_rate,
             mutation_score=mutation_score,
             execution_time_ms=round(total_ms, 2),
         )
@@ -137,6 +161,7 @@ class BatchService:
         avg_branch = round(sum(r.branch_cover_rate for r in compiled) / denom, 2) if comp_count else 0.0
         avg_tests = round(sum(r.test_count for r in compiled) / denom, 2) if comp_count else 0.0
         avg_mut = round(sum(r.mutation_score for r in compiled) / denom, 2) if comp_count else 0.0
+        avg_tcomp = round(sum(r.test_compilation_rate for r in compiled) / denom, 2) if comp_count else 0.0
         total_ms = round(sum(r.execution_time_ms for r in items), 2)
 
         return DatasetBatchSummary(
@@ -149,9 +174,107 @@ class BatchService:
             avg_line_cover_rate=avg_line,
             avg_branch_cover_rate=avg_branch,
             avg_test_count=avg_tests,
+            avg_test_compilation_rate=avg_tcomp,
             avg_mutation_score=avg_mut,
             total_execution_time_ms=total_ms,
         )
+
+    def _calibrate_reward_weights(
+        self,
+        plan: List[Tuple[str, PhaseType, List[DatasetProblem]]],
+        request: BatchRunRequest,
+        job_id: Optional[str],
+    ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+        """Aşama 1: RL ödül ağırlıklarını YALNIZCA TestGenEvalLite üzerinde ızgara aramasıyla seçer.
+
+        Her aday (kapsama ağırlığı, yaklaşma ağırlığı, başlangıç epsilon) üçlüsü Lite problemlerinde
+        mutasyonsuz koşturulur; en yüksek ortalama (satır + dal) kapsamayı veren, eşitlikte öğrenme
+        eğrisi alanı (AUC) daha büyük olan, yani kapsamaya daha hızlı ulaşan aday seçilir ve sonraki aşamalar (TestGenEval, HumanEval, Small67)
+        için kilitlenir. Diğer veri setleri bu seçime hiçbir şekilde katılmaz (data leakage yok).
+        """
+        fast = request.profile == "fast_batch"
+        params: Dict[str, Any] = {
+            "reward_coverage_weight": self.CALIBRATION_GRID[0][0],
+            "reward_approach_weight": self.CALIBRATION_GRID[0][1],
+            "epsilon_start": self.CALIBRATION_GRID[0][2],
+            "calibrated": False,
+            "calibration_dataset": self.CALIBRATION_DATASET,
+            "calibration_problem_count": 0,
+            "locked_episodes": float(min(request.episodes, 20) if fast else request.episodes),
+            "locked_max_mutants": float(min(request.max_mutants, 12) if fast else request.max_mutants),
+        }
+        lite = next((probs for name, _, probs in plan if name == self.CALIBRATION_DATASET), [])
+        problems = lite[: self.MAX_CALIBRATION_PROBLEMS]
+        if not problems:
+            params["note"] = (
+                "TestGenEvalLite seçilmediği için kalibrasyon atlandı; varsayılan ödül ağırlıkları kullanıldı."
+            )
+            return params, []
+
+        trials: List[Dict[str, Any]] = []
+        for cov_w, app_w, eps0 in self.CALIBRATION_GRID:
+            if job_id:
+                with self._lock:
+                    job = self._jobs[job_id]
+                    job.current_dataset = f"{self.CALIBRATION_DATASET} (kalibrasyon)"
+                    job.current_task_id = f"deneme: kapsama={cov_w}, yaklaşma={app_w}, epsilon={eps0}"
+            lines: List[float] = []
+            branches: List[float] = []
+            saturation: List[float] = []
+            aucs: List[float] = []
+            for prob in problems:
+                resp = self._rl.generate_tests_and_coverage(
+                    RLCoverageRequest(
+                        code=prob.full_code,
+                        entry_point=prob.entry_point,
+                        episodes=request.episodes,
+                        profile=request.profile,
+                        calibration_source=self.CALIBRATION_DATASET,
+                        reward_coverage_weight=cov_w,
+                        reward_approach_weight=app_w,
+                        epsilon_start=eps0,
+                    )
+                )
+                if not resp.compilation_ok:
+                    continue
+                lines.append(resp.cover_rate)
+                branches.append(resp.branch_cover_rate)
+                saturation.append(float(resp.estimation.rl_saturation_episode) if resp.estimation else 0.0)
+                hist = resp.episode_history
+                aucs.append(
+                    sum((pt.line_coverage_pct + pt.branch_coverage_pct) / 2.0 for pt in hist) / len(hist)
+                    if hist
+                    else 0.0
+                )
+            count = max(1, len(lines))
+            trials.append(
+                {
+                    "reward_coverage_weight": cov_w,
+                    "reward_approach_weight": app_w,
+                    "epsilon_start": eps0,
+                    "avg_line_cover_rate": round(sum(lines) / count, 2),
+                    "avg_branch_cover_rate": round(sum(branches) / count, 2),
+                    "avg_saturation_episode": round(sum(saturation) / count, 2),
+                    "avg_learning_curve_auc": round(sum(aucs) / count, 2),
+                    "selected": False,
+                }
+            )
+
+        best = max(
+            trials,
+            key=lambda t: (t["avg_line_cover_rate"] + t["avg_branch_cover_rate"], t["avg_learning_curve_auc"]),
+        )
+        best["selected"] = True
+        params.update(
+            {
+                "reward_coverage_weight": best["reward_coverage_weight"],
+                "reward_approach_weight": best["reward_approach_weight"],
+                "epsilon_start": best["epsilon_start"],
+                "calibrated": True,
+                "calibration_problem_count": len(problems),
+            }
+        )
+        return params, trials
 
     def run_batch(
         self,
@@ -163,12 +286,7 @@ class BatchService:
         plan = self._collect_plan(request)
         total_items = sum(len(probs) for _, _, probs in plan)
 
-        cal_params: Dict[str, float] = {
-            "reward_coverage_weight": 1.0,
-            "reward_approach_weight": 0.25,
-            "locked_episodes": float(min(request.episodes, 20) if request.profile == "fast_batch" else request.episodes),
-            "locked_max_mutants": float(min(request.max_mutants, 12) if request.profile == "fast_batch" else request.max_mutants),
-        }
+        cal_params, cal_trials = self._calibrate_reward_weights(plan, request, job_id)
 
         all_results: List[BatchProblemResult] = []
         summaries: List[DatasetBatchSummary] = []
@@ -194,8 +312,8 @@ class BatchService:
                         job.completed_items = completed
                         job.progress_pct = round((completed / max(1, total_items)) * 100.0, 1)
 
-            # Aşama 1 (TestGenEvalLite) tamamlandığında kalibrasyon katsayıları kilitlenir
-            if ds_name == "TestGenEvalLite" and ds_results:
+            # Aşama 1 sonucu: kilitlenen ağırlıklarla TestGenEvalLite üzerindeki ortalama kapsama
+            if ds_name == self.CALIBRATION_DATASET and ds_results:
                 compiled_cal = [r for r in ds_results if r.compilation_ok]
                 if compiled_cal:
                     avg_cov = sum(r.line_cover_rate for r in compiled_cal) / len(compiled_cal)
@@ -208,6 +326,7 @@ class BatchService:
             batch_id=batch_id,
             protocol="3-Aşamalı Data-Leakage-Free (1: TestGenEvalLite Kalibrasyon → 2: TestGenEval Ana Deney → 3: HumanEval & Small67 Dış Test)",
             calibration_params=cal_params,
+            calibration_trials=cal_trials,
             summaries=summaries,
             results=all_results,
             total_duration_ms=round((time.perf_counter_ns() - start_ns) / 1_000_000, 2),
@@ -271,6 +390,7 @@ class BatchService:
             "line_cover_rate",
             "branch_cover_rate",
             "test_count",
+            "test_compilation_rate",
             "mutation_score",
             "execution_time_ms",
             "error",
@@ -285,6 +405,7 @@ class BatchService:
                 r.line_cover_rate,
                 r.branch_cover_rate,
                 r.test_count,
+                r.test_compilation_rate,
                 r.mutation_score,
                 r.execution_time_ms,
                 r.error or "",
@@ -306,16 +427,34 @@ class BatchService:
             f"<tr><td>{html.escape(s.dataset)}</td><td>{html.escape(s.phase)}</td>"
             f"<td>{s.compiled_count}/{s.total_problems} (%{s.compilation_rate})</td>"
             f"<td>%{s.avg_line_cover_rate}</td><td>%{s.avg_branch_cover_rate}</td>"
-            f"<td>{s.avg_test_count}</td><td>%{s.avg_mutation_score}</td>"
+            f"<td>{s.avg_test_count}</td><td>%{s.avg_test_compilation_rate}</td><td>%{s.avg_mutation_score}</td>"
             f"<td>{s.total_execution_time_ms} ms</td></tr>"
             for s in batch.summaries
         )
+        cal = batch.calibration_params
+        trial_rows = "".join(
+            f"<tr{' class=\"sel\"' if t.get('selected') else ''}><td>{t['reward_coverage_weight']}</td>"
+            f"<td>{t['reward_approach_weight']}</td><td>{t['epsilon_start']}</td><td>%{t['avg_line_cover_rate']}</td>"
+            f"<td>%{t['avg_branch_cover_rate']}</td><td>{t['avg_learning_curve_auc']}</td>"
+            f"<td>{'Seçildi' if t.get('selected') else ''}</td></tr>"
+            for t in batch.calibration_trials
+        )
+        if trial_rows:
+            calibration_html = (
+                f"<h2>Aşama 1 — Ödül Ağırlığı Kalibrasyonu ({html.escape(str(cal.get('calibration_dataset', '')))}, "
+                f"{cal.get('calibration_problem_count', 0)} problem)</h2>"
+                "<table><thead><tr><th>Kapsama Ağırlığı</th><th>Yaklaşma Ağırlığı</th><th>Başlangıç ε</th><th>Ort. Line %</th>"
+                "<th>Ort. Branch %</th><th>Öğrenme Eğrisi AUC</th><th>Karar</th></tr></thead>"
+                f"<tbody>{trial_rows}</tbody></table>"
+            )
+        else:
+            calibration_html = f"<p class=\"meta\">{html.escape(str(cal.get('note', 'Kalibrasyon yapılmadı.')))}</p>"
         detail_rows = "".join(
             f"<tr><td>{html.escape(r.dataset)}</td><td>{html.escape(r.task_id)}</td>"
             f"<td><code>{html.escape(r.entry_point)}()</code></td>"
             f"<td>{'OK' if r.compilation_ok else 'HATA'}</td>"
             f"<td>%{r.line_cover_rate}</td><td>%{r.branch_cover_rate}</td>"
-            f"<td>{r.test_count}</td><td>%{r.mutation_score}</td>"
+            f"<td>{r.test_count}</td><td>%{r.test_compilation_rate}</td><td>%{r.mutation_score}</td>"
             f"<td>{r.execution_time_ms} ms</td></tr>"
             for r in batch.results
         )
@@ -332,6 +471,7 @@ class BatchService:
   table {{ width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13px; }}
   th, td {{ border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }}
   th {{ background: #f1f5f9; }}
+  tr.sel td {{ background: #dcfce7; font-weight: 600; }}
   @media print {{ .no-print {{ display: none; }} }}
 </style>
 </head>
@@ -339,14 +479,15 @@ class BatchService:
   <button class="no-print" onclick="window.print()" style="padding:8px 14px;margin-bottom:14px;cursor:pointer;">Yazdır / PDF Kaydet</button>
   <h1>RL Otomatik TestCase — US-6 Toplu Test Raporu</h1>
   <div class="meta"><strong>Rapor ID:</strong> {html.escape(batch.batch_id)} | <strong>Protokol:</strong> {html.escape(batch.protocol)} | <strong>Toplam Süre:</strong> {batch.total_duration_ms} ms</div>
+  {calibration_html}
   <h2>Veri Seti Bazlı Özet Karşılaştırma</h2>
   <table>
-    <thead><tr><th>Veri Seti</th><th>Aşama</th><th>Derlenme</th><th>Ort. Line %</th><th>Ort. Branch %</th><th>Ort. Test</th><th>Ort. Mutation %</th><th>Toplam Süre</th></tr></thead>
+    <thead><tr><th>Veri Seti</th><th>Aşama</th><th>Kaynak Derlenme</th><th>Ort. Line %</th><th>Ort. Branch %</th><th>Ort. Test</th><th>Test Derlenme %</th><th>Ort. Mutation %</th><th>Toplam Süre</th></tr></thead>
     <tbody>{summary_rows}</tbody>
   </table>
   <h2>Problem Bazlı Detay Sonuçları</h2>
   <table>
-    <thead><tr><th>Veri Seti</th><th>Task ID</th><th>Fonksiyon</th><th>Derlenme</th><th>Line %</th><th>Branch %</th><th>Test</th><th>Mutation %</th><th>Süre</th></tr></thead>
+    <thead><tr><th>Veri Seti</th><th>Task ID</th><th>Fonksiyon</th><th>Derlenme</th><th>Line %</th><th>Branch %</th><th>Test</th><th>Test Derlenme %</th><th>Mutation %</th><th>Süre</th></tr></thead>
     <tbody>{detail_rows}</tbody>
   </table>
 </body>

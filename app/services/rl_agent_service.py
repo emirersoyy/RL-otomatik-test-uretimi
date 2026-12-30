@@ -13,8 +13,10 @@ Bu servis hiçbir Büyük Dil Modeli (LLM) kullanmadan;
 from __future__ import annotations
 
 import ast
+import builtins
 import math
 import random
+import re
 import time
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -29,7 +31,7 @@ from app.models.schemas import (
     RLCoverageRequest,
     RLCoverageResponse,
 )
-from app.services.coverage_service import CoverageService, StaticCoverageTargets
+from app.services.coverage_service import CoverageService, FunctionStaticTarget, StaticCoverageTargets
 from app.services.rl_input_synthesizer import (
     ACTION_NAMES,
     ASTSignatureExtractor,
@@ -39,6 +41,20 @@ from app.services.rl_input_synthesizer import (
     ParamSpec,
 )
 from app.services.sandbox_runner import SandboxRunner
+
+MAX_RL_TARGETS = 12
+NON_ORACLE_EXCEPTIONS = frozenset(
+    {
+        "TimeoutError",
+        "WorkerTerminatedError",
+        "RecursionError",
+        "MemoryError",
+        "SystemExit",
+        "KeyboardInterrupt",
+        "SyntaxError",
+        "EOFError",
+    }
+)
 
 __all__ = [
     "ACTION_NAMES",
@@ -69,7 +85,7 @@ class QLearningTestGenerator:
 
         try:
             targets = self._coverage.extract_static_targets(code)
-            sig = self._extractor.extract(code, preferred_entry=request.entry_point)
+            sigs, warnings = self._resolve_targets(code, request.entry_point)
         except (SyntaxError, ValueError) as exc:
             err_msg = f"Satır {exc.lineno}: {exc.msg}" if isinstance(exc, SyntaxError) else str(exc)
             return RLCoverageResponse(
@@ -80,11 +96,11 @@ class QLearningTestGenerator:
                 generation_time_ms=round((time.perf_counter_ns() - start_ns) / 1_000_000, 2),
             )
 
-        rl_result = self._run_policy(code, sig, targets, request, use_q_learning=True)
-        rnd_result = self._run_baseline_if_needed(code, sig, targets, request, rl_result)
+        rl_result = self._run_targets(code, sigs, targets, request, use_q_learning=True)
+        rnd_result = self._run_baseline_if_needed(code, sigs, targets, request, rl_result)
 
         selected_records = self._minimize_test_suite(rl_result["records"], targets)
-        test_cases, pytest_code = self._build_pytest_suite(sig.entry_point, selected_records)
+        test_cases, pytest_code = self._build_pytest_suite(code, selected_records)
         final_report = self._verify_final_suite(code, pytest_code, targets, rl_result, request.timeout_sec)
 
         rl_line = final_report.line_cover_rate
@@ -93,20 +109,23 @@ class QLearningTestGenerator:
 
         estimation = self._compute_optimal_estimation(
             code=code,
-            sig=sig,
+            sigs=sigs,
             episode_history=rl_result["history"],
             branch_cover_rate=rl_branch,
             actual_test_count=len(test_cases),
         )
+        target_names = [sg.entry_point for sg in sigs]
+        label = ", ".join(target_names[:4]) + (f" (+{len(target_names) - 4})" if len(target_names) > 4 else "")
         standalone_file = (
-            f"# RL TestCase Studio — Otomatik Üretilen Bağımsız Pytest Paketi ({sig.entry_point})\n\n"
+            f"# RL TestCase Studio — Otomatik Üretilen Bağımsız Pytest Paketi ({label})\n\n"
             f"{code.strip()}\n\n\n{pytest_code.strip()}\n"
             if pytest_code.strip()
             else ""
         )
+        warnings.extend(self._result_warnings(sigs, test_cases, final_report, rl_result))
 
         return RLCoverageResponse(
-            entry_point=sig.entry_point,
+            entry_point=label,
             compilation_ok=True,
             cover_rate=rl_line,
             branch_cover_rate=rl_branch,
@@ -121,12 +140,101 @@ class QLearningTestGenerator:
             estimation=estimation,
             standalone_pytest_file=standalone_file,
             generation_time_ms=round((time.perf_counter_ns() - start_ns) / 1_000_000, 2),
+            tested_targets=target_names,
+            warnings=warnings,
         )
+
+    def _resolve_targets(
+        self, code: str, entry_point: Optional[str]
+    ) -> Tuple[List[FunctionSignatureInfo], List[str]]:
+        """Test edilecek hedefleri belirler: istenen tek hedef ya da koddaki tüm fonksiyon ve metotlar."""
+        warnings: List[str] = []
+        infos = self._extractor.list_targets(code)
+        if not infos:
+            raise ValueError("Kaynak kod içinde test edilecek bir fonksiyon (def) bulunamadı.")
+
+        wanted = (entry_point or "").strip()
+        if wanted:
+            matched = [t for t in infos if t.qualname == wanted or t.qualname.split(".")[-1] == wanted]
+            if matched:
+                infos = matched[:1]
+            else:
+                warnings.append(
+                    f"'{wanted}' adlı hedef kodda bulunamadı; koddaki tüm fonksiyon ve metotlar test edildi."
+                )
+        if len(infos) > MAX_RL_TARGETS:
+            warnings.append(
+                f"Kodda {len(infos)} hedef var; süre sınırı nedeniyle ilk {MAX_RL_TARGETS} tanesi test edildi."
+            )
+            infos = infos[:MAX_RL_TARGETS]
+        return [self._extractor.extract(code, t.qualname) for t in infos], warnings
+
+    def _run_targets(
+        self,
+        code: str,
+        sigs: Sequence[FunctionSignatureInfo],
+        targets: StaticCoverageTargets,
+        req: RLCoverageRequest,
+        use_q_learning: bool,
+    ) -> Dict[str, Any]:
+        """Her hedef için ayrı Q-tablosuyla politika koşturur; kapsama ve geçmiş hedefler arasında paylaşılır."""
+        total_eps = req.effective_episodes()
+        per_target = total_eps if len(sigs) == 1 else max(8, math.ceil(total_eps / len(sigs)))
+        shared: Dict[str, Any] = {"records": [], "lines": set(), "branches": set(), "history": []}
+        aborted = 0
+        for idx, sig in enumerate(sigs):
+            sub_req = req.model_copy(update={"seed": req.seed + idx * 131})
+            res = self._run_policy(
+                code, sig, targets, sub_req, use_q_learning,
+                episodes=per_target, shared=shared, multi_target=len(sigs) > 1,
+            )
+            aborted += 1 if res["timed_out_abort"] else 0
+        line_pct, branch_pct = self._calc_rates(shared["lines"], shared["branches"], targets)
+        return {
+            "records": shared["records"],
+            "lines": shared["lines"],
+            "branches": shared["branches"],
+            "history": shared["history"],
+            "line_pct": line_pct,
+            "branch_pct": branch_pct,
+            "timed_out_abort": aborted == len(sigs),
+            "timed_out_targets": aborted,
+        }
+
+    def _result_warnings(
+        self,
+        sigs: Sequence[FunctionSignatureInfo],
+        test_cases: Sequence[GeneratedTestCase],
+        final_report: CoverageReport,
+        rl_result: Dict[str, Any],
+    ) -> List[str]:
+        notes: List[str] = []
+        covered_targets = {tc.target for tc in test_cases}
+        missing = [sg.entry_point for sg in sigs if sg.entry_point not in covered_targets]
+        if not test_cases:
+            notes.append(
+                "Hiçbir çağrı doğrulanabilir bir sonuç üretmedi (zaman aşımı, sonsuz özyineleme veya "
+                "desteklenmeyen parametre tipi); bu yüzden test üretilemedi. Gösterilen kapsama, "
+                "denenen çağrıların izlerinden hesaplanmıştır."
+            )
+        elif missing:
+            notes.append("Şu hedefler için test üretilemedi: " + ", ".join(missing))
+        if rl_result.get("timed_out_targets"):
+            notes.append(
+                f"{rl_result['timed_out_targets']} hedefte çağrılar tekrar tekrar zaman aşımına uğradı (olası sonsuz döngü)."
+            )
+        unstable = final_report.tests_failed + final_report.tests_errors + final_report.tests_compile_errors
+        if unstable:
+            notes.append(
+                f"Üretilen testlerden {unstable} tanesi yeniden çalıştırıldığında geçmedi "
+                "(fonksiyon rastgele ya da duruma bağlı çıktı üretiyor olabilir)."
+            )
+        return notes
 
     def _run_baseline_if_needed(
         self,
         code: str,
-        sig: FunctionSignatureInfo,
+        sigs: Sequence[FunctionSignatureInfo],
         targets: StaticCoverageTargets,
         request: RLCoverageRequest,
         rl_result: Dict[str, Any],
@@ -139,7 +247,7 @@ class QLearningTestGenerator:
                 "seed": request.seed + 997,
             }
         )
-        return self._run_policy(code, sig, targets, base_req, use_q_learning=False)
+        return self._run_targets(code, sigs, targets, base_req, use_q_learning=False)
 
     def _verify_final_suite(
         self,
@@ -169,24 +277,32 @@ class QLearningTestGenerator:
         targets: StaticCoverageTargets,
         req: RLCoverageRequest,
         use_q_learning: bool,
+        episodes: Optional[int] = None,
+        shared: Optional[Dict[str, Any]] = None,
+        multi_target: bool = False,
     ) -> Dict[str, Any]:
         rng = random.Random(req.seed)
         synth = InputActionSynthesizer(sig, rng)
         q_table: Dict[Tuple[int, int, int], List[float]] = {}
         seen_inputs: Set[str] = set()
-        cum_lines: Set[int] = set()
-        cum_branches: Set[str] = set()
+        shared = shared if shared is not None else {"records": [], "lines": set(), "branches": set(), "history": []}
+        cum_lines: Set[int] = shared["lines"]
+        cum_branches: Set[str] = shared["branches"]
         best_distances: Dict[str, float] = {}
-        records: List[CandidateRecord] = []
+        records: List[CandidateRecord] = shared["records"]
+        own_records = 0
         top_records: List[CandidateRecord] = []
-        history: List[EpisodePoint] = []
+        history: List[EpisodePoint] = shared["history"]
+        ep_offset = len(history)
+        focus = self._focus_target(targets, sig)
+        total_episodes = episodes if episodes is not None else req.effective_episodes()
 
         epsilon = req.epsilon_start
         stagnation = 0
         last_outcome = 0
         timeout_count = 0
 
-        for ep in range(1, req.effective_episodes() + 1):
+        for ep in range(1, total_episodes + 1):
             ep_reward = 0.0
             state = self._encode_state(cum_lines, cum_branches, targets, last_outcome, stagnation)
 
@@ -202,6 +318,8 @@ class QLearningTestGenerator:
                     entry_point=sig.entry_point,
                     args=args,
                     timeout_sec=min(req.timeout_sec, 0.45),
+                    call_kind=sig.call_kind,
+                    ctor_arity=sig.ctor_arity,
                 )
 
                 step_lines = targets.executable_lines.intersection(exec_res.executed_lines)
@@ -212,7 +330,13 @@ class QLearningTestGenerator:
                 cum_branches.update(step_branches)
 
                 bonus = self._compute_approach_bonus(raw.get("branch_distances", {}), cum_branches, best_distances)
-                reward = 20.0 * new_branches + 10.0 * new_lines + 3.0 * bonus - (2.0 if is_dup else 0.0) - 0.5
+                # Ödül: kapsama kazancı + dal yaklaşma bonusu (ağırlıklar TestGenEvalLite üzerinde kalibre edilir)
+                reward = (
+                    req.reward_coverage_weight * (20.0 * new_branches + 10.0 * new_lines)
+                    + req.reward_approach_weight * 12.0 * bonus
+                    - (2.0 if is_dup else 0.0)
+                    - 0.5
+                )
                 if exec_res.timed_out:
                     reward -= 5.0
                     timeout_count += 1
@@ -225,9 +349,9 @@ class QLearningTestGenerator:
 
                 state = next_state
                 ep_reward += reward
-                self._store_candidate_if_valid(
+                own_records += self._store_candidate_if_valid(
                     exec_res, args, args_key, is_dup, new_branches + new_lines,
-                    step_lines, step_branches, action_idx, reward, records, top_records,
+                    step_lines, step_branches, action_idx, reward, records, top_records, sig,
                 )
                 if timeout_count >= 4:
                     break
@@ -235,7 +359,7 @@ class QLearningTestGenerator:
             line_pct, branch_pct = self._calc_rates(cum_lines, cum_branches, targets)
             history.append(
                 EpisodePoint(
-                    episode=ep,
+                    episode=ep_offset + ep,
                     total_reward=round(ep_reward, 2),
                     line_coverage_pct=line_pct,
                     branch_coverage_pct=branch_pct,
@@ -245,7 +369,10 @@ class QLearningTestGenerator:
             )
             if use_q_learning:
                 epsilon = max(0.08, epsilon * req.epsilon_decay)
-            if timeout_count >= 4 or (use_q_learning and ep >= 12 and line_pct >= 100.0 and branch_pct >= 100.0 and len(records) >= 6):
+            fully_covered = line_pct >= 100.0 and branch_pct >= 100.0
+            if timeout_count >= 4 or (use_q_learning and ep >= 12 and fully_covered and own_records >= 6):
+                break
+            if multi_target and use_q_learning and ep >= 6 and own_records >= 2 and self._focus_done(focus, cum_lines, cum_branches):
                 break
 
         final_line, final_branch = self._calc_rates(cum_lines, cum_branches, targets)
@@ -258,6 +385,23 @@ class QLearningTestGenerator:
             "branch_pct": final_branch,
             "timed_out_abort": timeout_count >= 4,
         }
+
+    @staticmethod
+    def _focus_target(
+        targets: StaticCoverageTargets, sig: FunctionSignatureInfo
+    ) -> Optional[FunctionStaticTarget]:
+        for fn in targets.functions:
+            if fn.start_line == sig.lineno:
+                return fn
+        return None
+
+    @staticmethod
+    def _focus_done(
+        focus: Optional[FunctionStaticTarget], cum_lines: Set[int], cum_branches: Set[str]
+    ) -> bool:
+        if focus is None:
+            return False
+        return focus.executable_lines <= cum_lines and focus.total_branches <= cum_branches
 
     def _encode_state(
         self,
@@ -344,26 +488,51 @@ class QLearningTestGenerator:
         reward: float,
         records: List[CandidateRecord],
         top_records: List[CandidateRecord],
-    ) -> None:
-        if not exec_res.ok or not self._is_roundtrip_safe_args(args):
-            return
+        sig: FunctionSignatureInfo,
+    ) -> int:
+        """Çağrıyı test adayı havuzuna ekler; eklenen kayıt sayısını (0/1) döner.
+
+        Başarılı çağrılar return/stdout oracle'ı ile, yeni kapsama kazandıran ve deterministik
+        istisna fırlatan çağrılar ise pytest.raises oracle'ı ile aday olur.
+        """
+        if not self._is_roundtrip_safe_args(args):
+            return 0
+        exc_type: Optional[str] = None
+        if not exec_res.ok:
+            exc_type = exec_res.exception_type
+            unusable = (
+                exec_res.timed_out
+                or not exc_type
+                or exc_type in NON_ORACLE_EXCEPTIONS
+                or gain <= 0
+                or (exec_res.exception_msg or "").startswith("Fonksiyon bulunamadı")
+            )
+            if unusable:
+                return 0
         rec = CandidateRecord(
             args=args,
-            args_key=args_key,
+            args_key=f"{sig.entry_point}|{args_key}",
             args_repr=[repr(a) for a in args],
-            return_repr=exec_res.return_value_repr,
-            stdout_text=exec_res.stdout_text,
+            return_repr=None if exc_type else exec_res.return_value_repr,
+            stdout_text="" if exc_type else exec_res.stdout_text,
             covered_lines=step_lines,
             covered_branches=step_branches,
             action_name=ACTION_NAMES[action_idx],
             reward=reward,
+            target=sig.entry_point,
+            call_kind=sig.call_kind,
+            ctor_arity=sig.ctor_arity,
+            exception_type=exc_type,
         )
+        added = 0
         if not is_dup or gain > 0:
             records.append(rec)
-        if reward > 0 or len(top_records) < 8:
+            added = 1
+        if exc_type is None and (reward > 0 or len(top_records) < 8):
             top_records.append(rec)
             top_records.sort(key=lambda r: r.reward, reverse=True)
             del top_records[12:]
+        return added
 
     def _compute_approach_bonus(
         self,
@@ -406,6 +575,8 @@ class QLearningTestGenerator:
         if not records:
             return []
         pool = list({r.args_key: r for r in records}.values())
+        # Eşit kazançta return/stdout oracle'lı testler istisna testlerinden önce seçilsin
+        pool.sort(key=lambda r: r.exception_type is not None)
         uncovered = self._collect_all_units(pool)
 
         selected: List[CandidateRecord] = []
@@ -420,7 +591,21 @@ class QLearningTestGenerator:
             uncovered -= self._record_units(best_rec)
 
         self._append_diversity_witnesses(pool, selected, selected_keys, targets)
+        self._ensure_every_target_has_test(pool, selected, selected_keys)
         return selected
+
+    def _ensure_every_target_has_test(
+        self,
+        pool: Sequence[CandidateRecord],
+        selected: List[CandidateRecord],
+        selected_keys: Set[str],
+    ) -> None:
+        have = {r.target for r in selected}
+        for rec in pool:
+            if rec.target not in have and rec.args_key not in selected_keys:
+                selected.append(rec)
+                selected_keys.add(rec.args_key)
+                have.add(rec.target)
 
     def _record_units(self, rec: CandidateRecord) -> Set[str]:
         return {f"B:{b}" for b in rec.covered_branches} | {f"L:{ln}" for ln in rec.covered_lines}
@@ -461,6 +646,8 @@ class QLearningTestGenerator:
             if len(selected) >= min_witnesses:
                 break
             out_sig = (rec.return_repr, rec.stdout_text)
+            if rec.exception_type is not None:
+                continue
             if rec.args_key not in selected_keys and out_sig not in seen_outputs:
                 selected.append(rec)
                 selected_keys.add(rec.args_key)
@@ -468,37 +655,63 @@ class QLearningTestGenerator:
 
     def _build_pytest_suite(
         self,
-        entry_point: str,
+        code: str,
         records: Sequence[CandidateRecord],
     ) -> Tuple[List[GeneratedTestCase], str]:
-        """Çift kanallı (return + capsys stdout) çalıştırılabilir pytest kodu üretir."""
+        """Çift kanallı (return + capsys stdout) ve pytest.raises oracle'lı çalıştırılabilir pytest kodu üretir."""
         if not records:
             return [], ""
 
-        uses_approx = False
+        known_exc_names = {n.name for n in ast.walk(ast.parse(code)) if isinstance(n, ast.ClassDef)}
+        needs_pytest = False
         cases: List[GeneratedTestCase] = []
         fn_blocks: List[str] = []
+        counters: Dict[str, int] = {}
 
-        for idx, rec in enumerate(records, start=1):
-            case, needs_approx = self._render_single_pytest(entry_point, idx, rec)
-            if needs_approx:
-                uses_approx = True
+        for rec in records:
+            counters[rec.target] = counters.get(rec.target, 0) + 1
+            case, uses_pytest = self._render_single_pytest(rec, counters[rec.target], known_exc_names)
+            needs_pytest = needs_pytest or uses_pytest
             cases.append(case)
             fn_blocks.append(case.pytest_code)
 
-        header = ["import pytest", ""] if uses_approx else []
+        header = ["import pytest", ""] if needs_pytest else []
         return cases, "\n\n".join(header + fn_blocks).strip() + "\n"
 
+    @staticmethod
+    def _call_expression(rec: CandidateRecord) -> str:
+        if rec.call_kind == "method" and "." in rec.target:
+            cls_name, meth = rec.target.split(".", 1)
+            ctor = ", ".join(rec.args_repr[: rec.ctor_arity])
+            rest = ", ".join(rec.args_repr[rec.ctor_arity :])
+            return f"{cls_name}({ctor}).{meth}({rest})"
+        return f"{rec.target}({', '.join(rec.args_repr)})"
+
     def _render_single_pytest(
-        self, entry_point: str, idx: int, rec: CandidateRecord
+        self, rec: CandidateRecord, idx: int, known_exc_names: Set[str]
     ) -> Tuple[GeneratedTestCase, bool]:
-        test_name = f"test_{entry_point}_rl_{idx}"
-        call_expr = f"{entry_point}({', '.join(rec.args_repr)})"
+        safe_target = re.sub(r"\W+", "_", rec.target)
+        test_name = f"test_{safe_target}_rl_{idx}"
+        call_expr = self._call_expression(rec)
         has_ret = rec.return_repr is not None and rec.return_repr != "None"
         has_out = bool(rec.stdout_text)
-        ret_assert, needs_approx = self._format_return_assertion(rec.return_repr)
+        ret_assert, needs_pytest = self._format_return_assertion(rec.return_repr)
+        ret_known = has_ret and ret_assert is not None
 
-        if has_ret and has_out and ret_assert is not None:
+        if rec.exception_type is not None:
+            oracle = "raises"
+            needs_pytest = True
+            exc_name = (
+                rec.exception_type
+                if rec.exception_type in known_exc_names or hasattr(builtins, rec.exception_type)
+                else "Exception"
+            )
+            lines = [
+                f"def {test_name}():",
+                f"    with pytest.raises({exc_name}):",
+                f"        {call_expr}",
+            ]
+        elif ret_known and has_out:
             oracle = "both"
             lines = [
                 f"def {test_name}(capsys):",
@@ -515,9 +728,17 @@ class QLearningTestGenerator:
                 "    captured = capsys.readouterr()",
                 f"    assert captured.out == {repr(rec.stdout_text)}",
             ]
-        elif has_ret and ret_assert is not None:
+        elif ret_known:
             oracle = "return"
             lines = [f"def {test_name}():", f"    assert {call_expr} == {ret_assert}"]
+        elif has_ret:
+            # Dönüş değeri repr ile yeniden kurulamıyor (nesne, NaN vb.): var olduğunu doğrula
+            oracle = "smoke"
+            lines = [
+                f"def {test_name}():",
+                f"    result = {call_expr}",
+                "    assert result is not None",
+            ]
         else:
             oracle = "smoke"
             lines = [
@@ -533,6 +754,7 @@ class QLearningTestGenerator:
                 name=test_name,
                 args_repr=rec.args_repr,
                 oracle_type=oracle,
+                target=rec.target,
                 expected_return_repr=rec.return_repr,
                 expected_stdout=rec.stdout_text,
                 pytest_code="\n".join(lines),
@@ -540,7 +762,7 @@ class QLearningTestGenerator:
                 covered_branches=sorted(rec.covered_branches),
                 action_used=rec.action_name,
             ),
-            needs_approx,
+            needs_pytest,
         )
 
     def _format_return_assertion(self, ret_repr: Optional[str]) -> Tuple[Optional[str], bool]:
@@ -559,21 +781,30 @@ class QLearningTestGenerator:
     def _compute_optimal_estimation(
         self,
         code: str,
-        sig: FunctionSignatureInfo,
+        sigs: Sequence[FunctionSignatureInfo],
         episode_history: Sequence[EpisodePoint],
         branch_cover_rate: float,
         actual_test_count: int,
     ) -> OptimalEstimationResult:
         """[K1-3 Opsiyonel] Radon/AST metrikleri ve RL doygunluğundan hata ve optimum test tahmini."""
         cc_blocks = cc_visit(code)
-        mccabe_paths = max((b.complexity for b in cc_blocks), default=1)
+        fn_blocks = [b for b in cc_blocks if type(b).__name__ == "Function"]
+        if len(sigs) > 1 and fn_blocks:
+            # Çok hedefli kodda bağımsız yollar hedeflerin karmaşıklıkları toplamıdır
+            wanted = {sg.entry_point.split(".")[-1] for sg in sigs}
+            mccabe_paths = sum(b.complexity for b in fn_blocks if b.name in wanted) or 1
+        else:
+            mccabe_paths = max((b.complexity for b in cc_blocks), default=1)
+        comparison_count = sum(sg.comparison_count for sg in sigs)
+        param_count = sum(len(sg.params) for sg in sigs)
+        number_count = len({n for sg in sigs for n in sg.global_numbers})
         mi_score = float(mi_visit(code, multi=True))
         halstead_bugs = round(float(h_visit(code).total.bugs), 4)
 
-        boundary_count = len(sig.global_numbers) * 2 + sig.comparison_count
+        boundary_count = number_count * 2 + comparison_count
         optimal_tests = max(
             mccabe_paths,
-            int(math.ceil(mccabe_paths + 0.5 * sig.comparison_count + 0.25 * len(sig.params))),
+            int(math.ceil(mccabe_paths + 0.5 * comparison_count + 0.25 * param_count)),
         )
         sat_ep = self._find_saturation_episode(episode_history)
 
@@ -603,7 +834,7 @@ class QLearningTestGenerator:
             adequacy_ratio_pct=adequacy,
             explanation=(
                 f"McCabe bağımsız yol sayısı ({mccabe_paths}) ve AST sınır karşılaştırmaları "
-                f"({sig.comparison_count}) baz alınarak optimum test paketi büyüklüğü {optimal_tests} "
+                f"({comparison_count}) baz alınarak optimum test paketi büyüklüğü {optimal_tests} "
                 f"olarak hesaplandı. RL ajanı {sat_ep}. bölümde doygunluğa ulaştı ve "
                 f"{actual_test_count} budanmış test üretti."
             ),

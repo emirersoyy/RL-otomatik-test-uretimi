@@ -72,6 +72,18 @@ class FunctionSignatureInfo:
     has_return_value: bool
     has_print_call: bool
     is_combinatorial: bool
+    call_kind: str = "function"  # function | method | static
+    ctor_arity: int = 0
+    lineno: int = 0
+
+
+@dataclass
+class TargetInfo:
+    """Kaynak kodda RL ile test edilebilecek tek bir hedef (fonksiyon ya da sınıf metodu)."""
+
+    qualname: str
+    lineno: int
+    call_kind: str
 
 
 @dataclass
@@ -87,14 +99,96 @@ class CandidateRecord:
     covered_branches: Set[str]
     action_name: str
     reward: float
+    target: str = ""
+    call_kind: str = "function"
+    ctor_arity: int = 0
+    exception_type: Optional[str] = None
 
 
 class ASTSignatureExtractor:
     """Kaynak kodun AST ağacından parametre tiplerini ve sınır değer sabitlerini çıkarır."""
 
+    def list_targets(self, code: str) -> List[TargetInfo]:
+        """Koddaki tüm test edilebilir üst düzey fonksiyonları ve sınıf metotlarını listeler."""
+        tree = ast.parse(code)
+        fn_types = (ast.FunctionDef, ast.AsyncFunctionDef)
+        functions: List[TargetInfo] = []
+        methods: List[TargetInfo] = []
+        for node in tree.body:
+            if isinstance(node, fn_types):
+                functions.append(TargetInfo(node.name, node.lineno, "function"))
+            elif isinstance(node, ast.ClassDef):
+                for item in node.body:
+                    if not isinstance(item, fn_types):
+                        continue
+                    kind = self._method_kind(item)
+                    if kind is None or (item.name.startswith("__") and item.name.endswith("__")):
+                        continue
+                    methods.append(TargetInfo(f"{node.name}.{item.name}", item.lineno, kind))
+
+        def _public(items: List[TargetInfo]) -> List[TargetInfo]:
+            pub = [t for t in items if not t.qualname.split(".")[-1].startswith("_")]
+            return pub or items
+
+        targets = _public(functions) + _public(methods)
+        if not targets:
+            # Yalnızca iç içe tanımlı fonksiyon varsa eski davranış: ilk bulunan def
+            targets = [
+                TargetInfo(n.name, n.lineno, "function")
+                for n in ast.walk(tree)
+                if isinstance(n, fn_types) and not (n.name.startswith("__") and n.name.endswith("__"))
+            ][:1]
+        return targets
+
+    @staticmethod
+    def _method_kind(fn_node: ast.AST) -> Optional[str]:
+        """Metot türü: method / static; property ve soyut metotlar için None."""
+        kind = "method"
+        for deco in getattr(fn_node, "decorator_list", []):
+            name = deco.id if isinstance(deco, ast.Name) else getattr(deco, "attr", "")
+            if name in ("staticmethod", "classmethod"):
+                kind = "static"
+            elif name in ("property", "abstractmethod", "setter", "getter", "deleter", "cached_property"):
+                return None
+        return kind
+
     def extract(self, code: str, preferred_entry: Optional[str] = None) -> FunctionSignatureInfo:
         tree = ast.parse(code)
+        if preferred_entry and "." in preferred_entry:
+            method_sig = self._extract_method(tree, preferred_entry)
+            if method_sig is not None:
+                return method_sig
         target_fn = self._find_target_function(tree, preferred_entry)
+        return self._build_signature(target_fn, target_fn.name, [], "function")
+
+    def _extract_method(self, tree: ast.Module, qualname: str) -> Optional[FunctionSignatureInfo]:
+        cls_name, meth_name = qualname.split(".", 1)
+        fn_types = (ast.FunctionDef, ast.AsyncFunctionDef)
+        for node in tree.body:
+            if not (isinstance(node, ast.ClassDef) and node.name == cls_name):
+                continue
+            members = {m.name: m for m in node.body if isinstance(m, fn_types)}
+            target = members.get(meth_name)
+            if target is None:
+                return None
+            kind = self._method_kind(target) or "method"
+            ctor_params: List[ParamSpec] = []
+            init = members.get("__init__")
+            if kind == "method" and init is not None:
+                ctor_params, ctor_map = self._extract_parameters(init)
+                self._mine_function_body(init, ctor_map, set(), set(), set())
+                self._infer_unannotated_kinds(init, ctor_map)
+                ctor_params = [p for p in ctor_params if not p.is_vararg and not p.has_default]
+            return self._build_signature(target, qualname, ctor_params, kind)
+        return None
+
+    def _build_signature(
+        self,
+        target_fn: ast.FunctionDef | ast.AsyncFunctionDef,
+        qualname: str,
+        ctor_params: List[ParamSpec],
+        call_kind: str,
+    ) -> FunctionSignatureInfo:
         is_comb = self._detect_combinatorial(target_fn)
         ordered_params, param_map = self._extract_parameters(target_fn)
 
@@ -107,8 +201,11 @@ class ASTSignatureExtractor:
         self._infer_unannotated_kinds(target_fn, param_map)
 
         return FunctionSignatureInfo(
-            entry_point=target_fn.name,
-            params=ordered_params,
+            entry_point=qualname,
+            params=list(ctor_params) + ordered_params,
+            call_kind=call_kind,
+            ctor_arity=len(ctor_params),
+            lineno=target_fn.lineno,
             global_numbers=sorted(global_nums),
             global_strings=sorted(global_strs),
             modulo_constants=sorted(mod_consts),

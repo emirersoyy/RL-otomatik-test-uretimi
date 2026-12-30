@@ -161,6 +161,14 @@ class FunctionCoverageItem(BaseModel):
     branch_coverage_pct: float = 100.0
 
 
+class UnitTestResult(BaseModel):
+    """Tek bir testin koşum sonucu (pytest fonksiyonu, sınıf metodu veya parametrize satırı)."""
+
+    name: str
+    status: Literal["passed", "failed", "error", "compile_error", "skipped"]
+    message: str = ""
+
+
 class CoverageReport(BaseModel):
     """Kaynak kod ve test koşumu sonucunda üretilen detaylı kapsama raporu."""
 
@@ -175,6 +183,14 @@ class CoverageReport(BaseModel):
     covered_branches_count: int = 0
     total_branches_count: int = 0
     execution_time_ms: float = 0.0
+    tests_run: int = 0
+    tests_passed: int = 0
+    tests_failed: int = 0
+    tests_errors: int = 0
+    tests_compile_errors: int = 0
+    tests_skipped: int = 0
+    test_results: List[UnitTestResult] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
     lines: List[LineCoverageItem] = Field(default_factory=list)
     functions: List[FunctionCoverageItem] = Field(default_factory=list)
 
@@ -192,7 +208,8 @@ class GeneratedTestCase(BaseModel):
 
     name: str
     args_repr: List[str] = Field(default_factory=list)
-    oracle_type: Literal["return", "stdout", "both", "smoke"] = "return"
+    oracle_type: Literal["return", "stdout", "both", "smoke", "raises"] = "return"
+    target: str = ""
     expected_return_repr: Optional[str] = None
     expected_stdout: Optional[str] = None
     pytest_code: str
@@ -233,7 +250,8 @@ class RLCoverageRequest(BaseModel):
 
     code: str = Field(..., min_length=1, description="Test üretilecek Python kaynak kodu")
     entry_point: Optional[str] = Field(
-        default=None, description="Hedef fonksiyon adı (boşsa ilk fonksiyon seçilir)"
+        default=None,
+        description="Hedef fonksiyon ya da Sinif.metot adı (boşsa koddaki tüm fonksiyon ve metotlar test edilir)",
     )
     episodes: int = Field(default=60, ge=5, le=500)
     steps_per_episode: int = Field(default=8, ge=1, le=50)
@@ -278,6 +296,8 @@ class RLCoverageResponse(BaseModel):
     estimation: Optional[OptimalEstimationResult] = None
     standalone_pytest_file: str = ""
     generation_time_ms: float = 0.0
+    tested_targets: List[str] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
 
 
 class MutantResultItem(BaseModel):
@@ -322,6 +342,10 @@ class MutationResponse(BaseModel):
     compilation_rate: float = 0.0
     compiled_tests_count: int = 0
     total_tests_count: int = 0
+    passed_tests_count: int = 0
+    test_pass_rate: float = 0.0
+    note: Optional[str] = None
+    test_results: List[UnitTestResult] = Field(default_factory=list)
     mutation_score: float = 0.0
     total_mutants: int = 0
     killed_mutants: int = 0
@@ -350,7 +374,7 @@ class BatchRunRequest(BaseModel):
             "67_Phython_Code_Small",
         ]
     )
-    limit_per_dataset: int = Field(default=4, ge=1, le=100)
+    limit_per_dataset: int = Field(default=4, ge=1, le=200)
     profile: Literal["fast_batch", "standard"] = "fast_batch"
     episodes: int = Field(default=20, ge=5, le=200)
     max_mutants: int = Field(default=12, ge=1, le=100)
@@ -368,6 +392,7 @@ class BatchProblemResult(BaseModel):
     line_cover_rate: float = 0.0
     branch_cover_rate: float = 0.0
     test_count: int = 0
+    test_compilation_rate: float = 0.0
     mutation_score: float = 0.0
     execution_time_ms: float = 0.0
     error: Optional[str] = None
@@ -385,6 +410,7 @@ class DatasetBatchSummary(BaseModel):
     avg_line_cover_rate: float
     avg_branch_cover_rate: float
     avg_test_count: float
+    avg_test_compilation_rate: float = 0.0
     avg_mutation_score: float
     total_execution_time_ms: float
 
@@ -395,6 +421,7 @@ class BatchRunResponse(BaseModel):
     batch_id: str
     protocol: str
     calibration_params: Dict[str, Any] = Field(default_factory=dict)
+    calibration_trials: List[Dict[str, Any]] = Field(default_factory=list)
     summaries: List[DatasetBatchSummary] = Field(default_factory=list)
     results: List[BatchProblemResult] = Field(default_factory=list)
     total_duration_ms: float = 0.0

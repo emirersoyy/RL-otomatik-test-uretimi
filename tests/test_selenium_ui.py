@@ -182,3 +182,35 @@ def test_sel05_us6_batch_datasets_unselected_and_run(live_server: str, driver) -
     summary_rows = driver.find_elements(By.CSS_SELECTOR, "#batchSummaryBody tr")
     assert len(summary_rows) == 1
     assert driver.find_element(By.ID, "exportHtmlBtn").is_enabled()
+
+
+def test_sel06_us3_manual_mode_real_test_file_with_imports(live_server: str, driver) -> None:
+    """SEL-06 (US-3): Manuel modda import + unittest içeren gerçek test dosyası Cover Rate üretmelidir."""
+    driver.get(live_server)
+    wait = WebDriverWait(driver, 30)
+
+    driver.find_element(By.CSS_SELECTOR, '.nav-item[data-tab="story3"]').click()
+    wait.until(EC.visibility_of_element_located((By.ID, "story3-panel")))
+
+    source = "def add(a, b):\n    if a > b:\n        return a - b\n    return a + b\n"
+    tests = (
+        "import unittest\nfrom hesap import add\n\n"
+        "class AddTests(unittest.TestCase):\n"
+        "    def test_sub(self):\n        self.assertEqual(add(5, 2), 3)\n"
+        "    def test_sum(self):\n        self.assertEqual(add(1, 2), 3)\n"
+    )
+    driver.execute_script(
+        "document.getElementById('rlModeSelect').value = 'manual';"
+        "document.getElementById('rlModeSelect').dispatchEvent(new Event('change'));"
+        "document.getElementById('rlCodeEditor').value = arguments[0];"
+        "document.getElementById('rlTestCodeEditor').value = arguments[1];",
+        source,
+        tests,
+    )
+    driver.find_element(By.ID, "runRlBtn").click()
+    wait.until(lambda d: d.find_element(By.ID, "rlLineCov").text.startswith("%"))
+
+    assert driver.find_element(By.ID, "rlLineCov").text == "%100"
+    assert driver.find_element(By.ID, "rlTestCount").text == "2 / 2"
+    notice = driver.find_element(By.ID, "rlNoticeBox").text
+    assert "hesap" in notice and "AddTests::test_sub" in notice

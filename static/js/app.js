@@ -210,26 +210,26 @@ jsonlUpload.addEventListener("change", async (e) => {
 function getCategoryColor(category) {
     switch (category) {
         case "entry":
-            return "#10b981";
+            return { bg: "#eef7f2", border: "#1e7e4e", text: "#145334" };
         case "branch":
-            return "#f59e0b";
+            return { bg: "#fdf6ea", border: "#b46a0a", text: "#7a4706" };
         case "exit":
-            return "#ef4444";
+            return { bg: "#fcefef", border: "#b4232e", text: "#7a1720" };
         case "op":
-            return "#8b5cf6";
+            return { bg: "#eaf2f4", border: "#0f5c6e", text: "#0b4856" };
         default:
-            return "#3b82f6";
+            return { bg: "#f4f6f9", border: "#64748b", text: "#1e293b" };
     }
 }
 
 function getEdgeColor(edgeType) {
     switch (edgeType) {
         case "true":
-            return "#10b981";
+            return "#1e7e4e";
         case "false":
-            return "#ef4444";
+            return "#b4232e";
         case "loop":
-            return "#f59e0b";
+            return "#b46a0a";
         case "exit":
             return "#94a3b8";
         default:
@@ -239,16 +239,21 @@ function getEdgeColor(edgeType) {
 
 function renderCytoscape(graphData) {
     const elements = [
-        ...graphData.nodes.map((n) => ({
-            data: {
-                id: n.id,
-                label: n.label,
-                node_type: n.node_type,
-                lineno: n.lineno,
-                code_snippet: n.code_snippet,
-                color: getCategoryColor(n.category),
-            },
-        })),
+        ...graphData.nodes.map((n) => {
+            const palette = getCategoryColor(n.category);
+            return {
+                data: {
+                    id: n.id,
+                    label: n.label,
+                    node_type: n.node_type,
+                    lineno: n.lineno,
+                    code_snippet: n.code_snippet,
+                    bg: palette.bg,
+                    border: palette.border,
+                    textColor: palette.text,
+                },
+            };
+        }),
         ...graphData.edges.map((e) => ({
             data: {
                 id: e.id,
@@ -272,10 +277,12 @@ function renderCytoscape(graphData) {
             {
                 selector: "node",
                 style: {
-                    "background-color": "data(color)",
+                    "background-color": "data(bg)",
                     label: "data(label)",
-                    color: "#f8fafc",
+                    color: "data(textColor)",
+                    "font-family": "Segoe UI, sans-serif",
                     "font-size": "11px",
+                    "font-weight": 600,
                     "text-valign": "center",
                     "text-halign": "center",
                     "text-wrap": "wrap",
@@ -284,30 +291,31 @@ function renderCytoscape(graphData) {
                     height: "label",
                     padding: "10px",
                     shape: "round-rectangle",
-                    "border-width": 1,
-                    "border-color": "#0f172a",
+                    "border-width": 1.25,
+                    "border-color": "data(border)",
                 },
             },
             {
                 selector: "node:selected",
                 style: {
-                    "border-width": 3,
-                    "border-color": "#ffffff",
+                    "border-width": 2.5,
+                    "border-color": "#0f5c6e",
                 },
             },
             {
                 selector: "edge",
                 style: {
-                    width: 2,
+                    width: 1.5,
                     "line-color": "data(color)",
                     "target-arrow-color": "data(color)",
                     "target-arrow-shape": "triangle",
                     "curve-style": "bezier",
                     label: "data(label)",
                     "font-size": "10px",
-                    color: "#cbd5e1",
-                    "text-background-color": "#0b1220",
-                    "text-background-opacity": 0.85,
+                    "font-weight": 600,
+                    color: "#475467",
+                    "text-background-color": "#fafbfc",
+                    "text-background-opacity": 0.92,
                     "text-background-padding": "2px",
                 },
             },
@@ -558,22 +566,86 @@ function renderLearningCurve(history) {
 
     rlCurveContainer.innerHTML = `
         <svg viewBox="0 0 ${w} ${h}" width="100%" height="170" preserveAspectRatio="none">
-            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#334155" stroke-width="1"/>
-            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#334155" stroke-width="1"/>
-            <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${w - padR}" y2="${padT + plotH * 0.5}" stroke="#1e293b" stroke-dasharray="4 4"/>
-            <text x="6" y="${padT + 8}" fill="#94a3b8" font-size="10">100%</text>
-            <text x="10" y="${padT + plotH * 0.5 + 4}" fill="#94a3b8" font-size="10">50%</text>
-            <text x="14" y="${h - padB}" fill="#94a3b8" font-size="10">0%</text>
-            <text x="${padL}" y="${h - 6}" fill="#94a3b8" font-size="10">Ep 1</text>
-            <text x="${w - padR - 36}" y="${h - 6}" fill="#94a3b8" font-size="10">Ep ${maxEp}</text>
-            <polyline fill="none" stroke="#3b82f6" stroke-width="2.2" points="${linePts}"/>
-            <polyline fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="5 3" points="${branchPts}"/>
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#d0d5dd" stroke-width="1"/>
+            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#d0d5dd" stroke-width="1"/>
+            <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${w - padR}" y2="${padT + plotH * 0.5}" stroke="#e4e7ec" stroke-dasharray="4 4"/>
+            <text x="4" y="${padT + 8}" fill="#667085" font-size="10">100%</text>
+            <text x="9" y="${padT + plotH * 0.5 + 4}" fill="#667085" font-size="10">50%</text>
+            <text x="14" y="${h - padB}" fill="#667085" font-size="10">0%</text>
+            <text x="${padL}" y="${h - 6}" fill="#667085" font-size="10">Ep 1</text>
+            <text x="${w - padR - 36}" y="${h - 6}" fill="#667085" font-size="10">Ep ${maxEp}</text>
+            <polyline fill="none" stroke="#0f5c6e" stroke-width="2" points="${linePts}"/>
+            <polyline fill="none" stroke="#1e7e4e" stroke-width="1.8" stroke-dasharray="5 3" points="${branchPts}"/>
         </svg>
     `;
 }
 
+const TEST_STATUS_LABELS = {
+    passed: "geçti",
+    failed: "kaldı",
+    error: "hata",
+    compile_error: "derlenemedi",
+    skipped: "atlandı",
+};
+const TEST_STATUS_PILL = {
+    passed: "killed",
+    failed: "survived",
+    error: "survived",
+    compile_error: "survived",
+    skipped: "timeout",
+};
+
+/** Uyarı listesini ve (varsa) test bazlı sonuçları bilgi kutusunda gösterir. */
+function renderNotices(box, warnings, testResults) {
+    const notes = (warnings || []).filter(Boolean);
+    const tests = testResults || [];
+    if (notes.length === 0 && tests.length === 0) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+    }
+    const noteHtml = notes.map((w) => `<div>${escapeHtml(w)}</div>`).join("");
+    const testHtml = tests.length
+        ? `<div class="notice-tests">${tests
+              .map(
+                  (t) =>
+                      `<span class="status-pill ${TEST_STATUS_PILL[t.status] || "timeout"}" title="${escapeHtml(
+                          t.message || ""
+                      )}">${escapeHtml(t.name)}: ${TEST_STATUS_LABELS[t.status] || t.status}</span>`
+              )
+              .join("")}</div>`
+        : "";
+    box.innerHTML = noteHtml + testHtml;
+    box.classList.remove("hidden");
+}
+
+/** Bir <input type="file"> seçimini ilgili metin kutusuna yükler. */
+function bindFileLoader(inputId, editor) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener("change", async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (file.size > 512 * 1024) {
+            alert("Dosya 512 KB sınırını aşıyor.");
+        } else {
+            editor.value = await file.text();
+        }
+        input.value = "";
+    });
+}
+
+bindFileLoader("rlCodeFile", rlCodeEditor);
+bindFileLoader("rlTestFile", rlTestCodeEditor);
+bindFileLoader("mutCodeFile", mutCodeEditor);
+bindFileLoader("mutTestFile", mutTestCodeEditor);
+
+const rlNoticeBox = document.getElementById("rlNoticeBox");
+const mutNoticeBox = document.getElementById("mutNoticeBox");
+
 async function runStory3() {
     rlErrorBanner.classList.add("hidden");
+    renderNotices(rlNoticeBox, [], []);
     const isManual = rlModeSelect.value === "manual";
     runRlBtn.disabled = true;
     rlStatusBadge.textContent = "Çalışıyor...";
@@ -595,13 +667,19 @@ async function runStory3() {
             if (!data.compilation_ok) {
                 throw new Error(data.syntax_error || "Kod derlenemedi.");
             }
-            const assertCount = (rlTestCodeEditor.value.match(/\b(assert|def test_)/g) || []).length;
             rlLineCov.textContent = `%${data.line_cover_rate}`;
             rlBranchCov.textContent = `%${data.branch_cover_rate}`;
-            rlTestCount.textContent = assertCount || "-";
+            rlTestCount.textContent = `${data.tests_passed} / ${data.tests_run}`;
             rlLift.textContent = "Manuel";
             rlTimeMs.textContent = `${data.execution_time_ms}`;
-            rlStatusBadge.textContent = data.runtime_error ? "Hata Var" : "Tamamlandı";
+            const notGreen = data.tests_run - data.tests_passed;
+            rlStatusBadge.textContent =
+                data.tests_run === 0
+                    ? "Test bulunamadı"
+                    : notGreen > 0
+                      ? `${notGreen} test geçmedi`
+                      : `${data.tests_passed} test geçti`;
+            renderNotices(rlNoticeBox, data.warnings, data.test_results);
             renderCoverageLines(data.lines);
             renderCoverageFunctions(data.functions);
             rlCurveBlock.classList.add("hidden");
@@ -631,7 +709,8 @@ async function runStory3() {
             const sign = data.rl_coverage_lift >= 0 ? "+" : "";
             rlLift.textContent = `${sign}%${data.rl_coverage_lift}`;
             rlTimeMs.textContent = `${data.generation_time_ms}`;
-            rlStatusBadge.textContent = `${data.entry_point}() • Başarılı`;
+            rlStatusBadge.textContent = `${data.entry_point} • ${data.test_count} test`;
+            renderNotices(rlNoticeBox, data.warnings, []);
 
             renderCoverageLines(data.coverage_report?.lines || []);
             renderCoverageFunctions(data.coverage_report?.functions || []);
@@ -687,7 +766,7 @@ exportPytestBtn.addEventListener("click", async () => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `test_${rlEntryPoint.value.trim() || "rl"}_generated.py`;
+        a.download = `test_${(rlEntryPoint.value.trim() || "rl").replace(/\W+/g, "_")}_generated.py`;
         a.click();
         URL.revokeObjectURL(url);
     } catch (err) {
@@ -719,6 +798,7 @@ useRlTestsBtn.addEventListener("click", () => {
 
 async function runStory5() {
     mutErrorBanner.classList.add("hidden");
+    renderNotices(mutNoticeBox, [], []);
     runMutationBtn.disabled = true;
     mutStatusBadge.textContent = "Mutantlar test ediliyor...";
 
@@ -741,7 +821,15 @@ async function runStory5() {
         }
 
         mutScore.textContent = `%${data.mutation_score}`;
-        mutCompRate.textContent = `%${data.compilation_rate}`;
+        mutCompRate.textContent = `%${data.compilation_rate} (${data.compiled_tests_count}/${data.total_tests_count})`;
+        const mutNotes = [];
+        if (data.total_tests_count > 0) {
+            mutNotes.push(
+                `Test geçme oranı: %${data.test_pass_rate} (${data.passed_tests_count}/${data.total_tests_count} test orijinal kodda geçti).`
+            );
+        }
+        if (data.note) mutNotes.push(data.note);
+        renderNotices(mutNoticeBox, mutNotes, data.test_results);
         mutExecTime.textContent = `${data.test_execution_time_ms} ms`;
         mutKilledRatio.textContent = `${data.killed_mutants} / ${data.total_mutants}`;
         mutEquivHints.textContent = `${data.equivalent_mutant_hints}`;
@@ -752,7 +840,9 @@ async function runStory5() {
         }
 
         if (!data.mutants || data.mutants.length === 0) {
-            mutantsTableBody.innerHTML = '<tr><td colspan="6" class="muted-cell">Mutant üretilemedi.</td></tr>';
+            mutantsTableBody.innerHTML = `<tr><td colspan="6" class="muted-cell">${escapeHtml(
+                data.note || "Mutant üretilemedi."
+            )}</td></tr>`;
         } else {
             mutantsTableBody.innerHTML = data.mutants
                 .map((m) => {
@@ -815,6 +905,34 @@ function renderBatchResponse(data) {
         <div class="muted-text">Rapor ID: <code>${escapeHtml(data.batch_id)}</code> • Toplam Süre: <strong>${data.total_duration_ms} ms</strong></div>
     `;
 
+    const cal = data.calibration_params || {};
+    const trials = data.calibration_trials || [];
+    const calBlock = document.getElementById("batchCalibrationBlock");
+    if (trials.length > 0) {
+        calBlock.classList.remove("hidden");
+        document.getElementById("batchCalibrationBody").innerHTML = trials
+            .map(
+                (t) => `
+            <tr>
+                <td>${t.reward_coverage_weight}</td>
+                <td>${t.reward_approach_weight}</td>
+                <td>${t.epsilon_start}</td>
+                <td>%${t.avg_line_cover_rate}</td>
+                <td>%${t.avg_branch_cover_rate}</td>
+                <td>${t.avg_learning_curve_auc}</td>
+                <td>${t.selected ? '<span class="status-pill killed">Seçildi ve kilitlendi</span>' : ""}</td>
+            </tr>`
+            )
+            .join("");
+    } else {
+        calBlock.classList.add("hidden");
+    }
+    batchProtocolBox.innerHTML += `<div class="muted-text">${
+        cal.calibrated
+            ? `Kalibrasyon: ${cal.calibration_problem_count} TestGenEvalLite problemi üzerinde seçilen ağırlıklar (kapsama=${cal.reward_coverage_weight}, yaklaşma=${cal.reward_approach_weight}, ε=${cal.epsilon_start}) sonraki aşamalar için kilitlendi.`
+            : escapeHtml(cal.note || "Kalibrasyon yapılmadı.")
+    }</div>`;
+
     batchSummaryBody.innerHTML = (data.summaries || [])
         .map(
             (s) => `
@@ -825,6 +943,7 @@ function renderBatchResponse(data) {
                 <td><strong>%${s.avg_line_cover_rate}</strong></td>
                 <td>%${s.avg_branch_cover_rate}</td>
                 <td>${s.avg_test_count}</td>
+                <td>%${s.avg_test_compilation_rate}</td>
                 <td><strong>%${s.avg_mutation_score}</strong></td>
                 <td>${s.total_execution_time_ms}</td>
             </tr>`
@@ -842,6 +961,7 @@ function renderBatchResponse(data) {
                 <td>%${r.line_cover_rate}</td>
                 <td>%${r.branch_cover_rate}</td>
                 <td>${r.test_count}</td>
+                <td>%${r.test_compilation_rate}</td>
                 <td>%${r.mutation_score}</td>
                 <td>${r.execution_time_ms}</td>
             </tr>`

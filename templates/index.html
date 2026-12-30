@@ -3,125 +3,139 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RL TestCase Studio | Yazılım Sınama Proje I</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=5" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+    <title>RL TestCase Studio | Otomatik Test ve Kapsama Aracı</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=8" />
+    <script src="/static/vendor/cytoscape.min.js"></script>
 </head>
 <body>
     <div class="app-shell">
         <aside class="sidebar">
             <div class="brand">
-                <div class="brand-badge">RL</div>
-                <div>
+                <div class="brand-mark" aria-hidden="true">RL</div>
+                <div class="brand-copy">
                     <h1>RL TestCase Studio</h1>
-                    <p>Yazılım Sınama Proje I</p>
+                    <p>Yazılım Sınama • Proje I</p>
                 </div>
             </div>
 
-            <nav class="story-nav">
-                <div class="nav-section-title">Kullanıcı Hikayeleri</div>
+            <nav class="story-nav" aria-label="Analiz Adımları">
+                <div class="nav-section-title">İş Akışı</div>
                 <button class="nav-item active" data-tab="story1">
-                    <span class="badge-num">US-1</span>
-                    <span>HumanEval &amp; Graph</span>
+                    <span class="badge-num">01</span>
+                    <span class="nav-label">
+                        <strong>Kod Grafiği</strong>
+                        <small>CFG, AST &amp; Çağrı</small>
+                    </span>
                 </button>
                 <button class="nav-item" data-tab="story2">
-                    <span class="badge-num">US-2</span>
-                    <span>Kod Metrikleri (16)</span>
+                    <span class="badge-num">02</span>
+                    <span class="nav-label">
+                        <strong>Kod Metrikleri</strong>
+                        <small>24 Radon &amp; AST ölçütü</small>
+                    </span>
                 </button>
                 <button class="nav-item" data-tab="story3">
-                    <span class="badge-num">US-3/4</span>
-                    <span>RL Cover Rate &amp; Testler</span>
+                    <span class="badge-num">03</span>
+                    <span class="nav-label">
+                        <strong>RL Test &amp; Kapsama</strong>
+                        <small>Q-Learning, Cover Rate</small>
+                    </span>
                 </button>
                 <button class="nav-item" data-tab="story5">
-                    <span class="badge-num">US-5</span>
-                    <span>Mutation &amp; Süre</span>
+                    <span class="badge-num">04</span>
+                    <span class="nav-label">
+                        <strong>Mutasyon Testi</strong>
+                        <small>Skor, Süre &amp; Derlenme</small>
+                    </span>
                 </button>
                 <button class="nav-item" data-tab="story6">
-                    <span class="badge-num">US-6</span>
-                    <span>Toplu Test &amp; Rapor</span>
+                    <span class="badge-num">05</span>
+                    <span class="nav-label">
+                        <strong>Toplu Deney</strong>
+                        <small>4 veri seti &amp; rapor</small>
+                    </span>
                 </button>
             </nav>
 
             <div class="sidebar-footer">
-                <div class="arch-tag">N-Katmanlı Mimari • Singleton • FastAPI</div>
+                <div class="arch-tag">N-Katmanlı Mimari · FastAPI · Q-Learning</div>
             </div>
         </aside>
 
         <main class="main-content">
             <header class="topbar">
-                <div>
+                <div class="topbar-copy">
                     <h2 id="topbarTitle">User Story 1: HumanEval Kodunun Graph Olarak Gösterimi</h2>
                     <p id="topbarSubtitle" class="subtitle">HumanEval veri setinden bir problem seçin veya kendi Python kodunuzu girerek CFG / AST grafiğini inceleyin.</p>
                 </div>
                 <div class="topbar-actions">
                     <label class="btn btn-secondary upload-btn">
-                        JSONL Yükle
+                        JSONL İçe Aktar
                         <input type="file" id="jsonlUpload" accept=".jsonl,.json" hidden />
                     </label>
                 </div>
             </header>
 
+            <!-- User Story 1: HumanEval & Graph -->
             <section id="story1-panel" class="workspace-grid">
-                <!-- Sol Kolon: Veri Seti ve Kod Editörü -->
-                <div class="card code-panel">
-                    <div class="card-header">
-                        <h3>1. HumanEval Problemi &amp; Kaynak Kod</h3>
-                        <span id="entryPointBadge" class="pill">-</span>
+                <div class="pane pane-input code-panel">
+                    <div class="pane-header">
+                        <h3>Kaynak Kod</h3>
+                        <span id="entryPointBadge" class="meta-text mono">-</span>
                     </div>
 
                     <div class="form-row">
-                        <label for="problemSelect">HumanEval Veri Seti</label>
+                        <label for="problemSelect">HumanEval Problemi</label>
                         <select id="problemSelect"></select>
                     </div>
 
-                    <div class="form-row">
-                        <label for="codeEditor">Python Kaynak Kodu</label>
+                    <div class="form-row form-grow">
+                        <label for="codeEditor">Python Kodu</label>
                         <textarea id="codeEditor" spellcheck="false" rows="16" placeholder="Python kodunu buraya girin..."></textarea>
                     </div>
 
                     <div class="controls-row">
                         <div class="control-group">
-                            <label for="graphTypeSelect">Graph Türü</label>
+                            <label for="graphTypeSelect">Grafik Türü</label>
                             <select id="graphTypeSelect">
-                                <option value="cfg" selected>CFG (Kontrol Akış Grafiği)</option>
-                                <option value="ast">AST (Soyut Sözdizimi Ağacı)</option>
-                                <option value="call">Call Graph (Çağrı Grafiği)</option>
+                                <option value="cfg" selected>CFG (Kontrol Akış)</option>
+                                <option value="ast">AST (Sözdizimi Ağacı)</option>
+                                <option value="call">Call Graph (Çağrı)</option>
                             </select>
                         </div>
                         <div class="control-group">
                             <label for="layoutSelect">Yerleşim</label>
                             <select id="layoutSelect">
-                                <option value="breadthfirst" selected>Hiyerarşik (Ağaç)</option>
-                                <option value="cose">Kuvvet Tabanlı (COSE)</option>
+                                <option value="breadthfirst" selected>Hiyerarşik</option>
+                                <option value="cose">Kuvvet Tabanlı</option>
                                 <option value="circle">Dairesel</option>
                                 <option value="grid">Izgara</option>
                             </select>
                         </div>
                     </div>
 
-                    <div class="actions-center">
-                        <button id="buildGraphBtn" class="btn btn-primary">Graph Oluştur</button>
+                    <div class="actions-row">
+                        <button id="buildGraphBtn" class="btn btn-primary">Grafik Oluştur</button>
                     </div>
 
                     <div id="errorBanner" class="error-banner hidden"></div>
                 </div>
 
-                <!-- Sağ Kolon: İnteraktif Graph ve İstatistikler -->
-                <div class="card graph-panel">
-                    <div class="card-header">
-                        <h3>2. İnteraktif Kod Grafiği (NetworkX + Cytoscape)</h3>
+                <div class="pane pane-output graph-panel">
+                    <div class="pane-header">
+                        <h3>Etkileşimli Kod Grafiği</h3>
                         <div class="graph-toolbar">
-                            <button id="fitGraphBtn" class="btn btn-sm btn-secondary">Ekrana Sığdır</button>
+                            <button id="fitGraphBtn" class="btn btn-sm btn-ghost">Ekrana Sığdır</button>
                         </div>
                     </div>
 
                     <div class="stats-grid">
                         <div class="stat-box">
-                            <span class="stat-label">Düğüm (Node)</span>
+                            <span class="stat-label">Düğüm</span>
                             <strong id="statNodes">-</strong>
                         </div>
                         <div class="stat-box">
-                            <span class="stat-label">Kenar (Edge)</span>
+                            <span class="stat-label">Kenar</span>
                             <strong id="statEdges">-</strong>
                         </div>
                         <div class="stat-box">
@@ -129,7 +143,7 @@
                             <strong id="statBranches">-</strong>
                         </div>
                         <div class="stat-box">
-                            <span class="stat-label">Cyclomatic (Tahmini)</span>
+                            <span class="stat-label">Cyclomatic</span>
                             <strong id="statComplexity">-</strong>
                         </div>
                         <div class="stat-box">
@@ -139,85 +153,87 @@
                     </div>
 
                     <div class="legend-bar">
-                        <span class="legend-item"><i class="dot entry"></i> Başlangıç / Fonksiyon</span>
-                        <span class="legend-item"><i class="dot branch"></i> Koşul / Döngü (Branch)</span>
-                        <span class="legend-item"><i class="dot statement"></i> Deyim / İşlem</span>
-                        <span class="legend-item"><i class="dot exit"></i> Return / Çıkış</span>
+                        <span class="legend-item"><i class="dot entry"></i> Başlangıç</span>
+                        <span class="legend-item"><i class="dot branch"></i> Koşul / Döngü</span>
+                        <span class="legend-item"><i class="dot statement"></i> Deyim</span>
+                        <span class="legend-item"><i class="dot exit"></i> Çıkış / Return</span>
                     </div>
 
                     <div id="cy" class="graph-canvas"></div>
 
                     <div id="nodeInspector" class="inspector-box">
-                        <span class="inspector-title">Düğüm Detayı:</span>
-                        <span id="inspectorText">İncelemek için graph üzerindeki bir düğüme tıklayın.</span>
+                        <span class="inspector-title">Seçili düğüm</span>
+                        <span id="inspectorText">Detayları görmek için grafikteki bir düğüme tıklayın.</span>
                     </div>
                 </div>
             </section>
 
             <!-- User Story 2: Kod Metrikleri -->
             <section id="story2-panel" class="workspace-grid hidden">
-                <div class="card code-panel">
-                    <div class="card-header">
-                        <h3>1. Analiz Edilecek Python Kodu</h3>
-                        <span class="pill">Radon + AST</span>
+                <div class="pane pane-input code-panel">
+                    <div class="pane-header">
+                        <h3>Analiz Edilecek Kod</h3>
+                        <span class="meta-text">Radon + AST</span>
                     </div>
 
                     <div class="form-row">
-                        <label for="metricsProblemSelect">HumanEval Veri Setinden Seç</label>
+                        <label for="metricsProblemSelect">HumanEval Problemi</label>
                         <select id="metricsProblemSelect"></select>
                     </div>
 
-                    <div class="form-row">
-                        <label for="metricsCodeEditor">Python Kaynak Kodu</label>
+                    <div class="form-row form-grow">
+                        <label for="metricsCodeEditor">Python Kodu</label>
                         <textarea id="metricsCodeEditor" spellcheck="false" rows="16" placeholder="Metrikleri hesaplanacak Python kodunu girin..."></textarea>
                     </div>
 
-                    <div class="actions-center">
+                    <div class="actions-row">
                         <button id="analyzeMetricsBtn" class="btn btn-primary">Metrikleri Hesapla</button>
                     </div>
 
                     <div id="metricsErrorBanner" class="error-banner hidden"></div>
                 </div>
 
-                <div class="card metrics-panel">
-                    <div class="card-header">
-                        <h3>2. Üretilen Kod Metrikleri</h3>
-                        <span id="metricsCountBadge" class="pill">-</span>
+                <div class="pane pane-output metrics-panel">
+                    <div class="pane-header">
+                        <h3>Ölçüm Özeti</h3>
+                        <span id="metricsCountBadge" class="meta-text mono">-</span>
                     </div>
 
                     <div id="metricsGrid" class="metrics-grid"></div>
 
-                    <div class="card-header" style="margin-top: 6px;">
-                        <h3>Fonksiyon Bazlı Cyclomatic Complexity</h3>
-                    </div>
-                    <div class="table-wrap">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Fonksiyon</th>
-                                    <th>Satır</th>
-                                    <th>Karmaşıklık</th>
-                                    <th>Seviye (Rank)</th>
-                                </tr>
-                            </thead>
-                            <tbody id="functionsTableBody">
-                                <tr><td colspan="4" class="muted-cell">Henüz analiz yapılmadı.</td></tr>
-                            </tbody>
-                        </table>
+                    <div class="sub-block">
+                        <div class="sub-header">
+                            <h4>Fonksiyon Bazlı Cyclomatic Complexity</h4>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Fonksiyon</th>
+                                        <th>Satır</th>
+                                        <th>Karmaşıklık</th>
+                                        <th>Derece</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="functionsTableBody">
+                                    <tr><td colspan="4" class="muted-cell">Henüz analiz yapılmadı.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </section>
 
             <!-- User Story 3 & 4: RL Cover Rate & Test Üretimi -->
             <section id="story3-panel" class="workspace-grid hidden">
-                <div class="card code-panel">
-                    <div class="card-header">
-                        <h3>1. Kaynak Kod &amp; RL Ayarları</h3>
-                        <span class="pill">Tabular Q-Learning</span>
+                <div class="pane pane-input code-panel">
+                    <div class="pane-header">
+                        <h3>Test Üretimi Ayarları</h3>
+                        <span class="meta-text">Tabular Q-Learning</span>
                     </div>
 
                     <div class="form-row">
-                        <label for="rlProblemSelect">HumanEval Veri Setinden Seç</label>
+                        <label for="rlProblemSelect">HumanEval Problemi</label>
                         <select id="rlProblemSelect"></select>
                     </div>
 
@@ -229,8 +245,11 @@
                         </select>
                     </div>
 
-                    <div class="form-row">
-                        <label for="rlCodeEditor">Python Kaynak Kodu</label>
+                    <div class="form-row form-grow">
+                        <div class="sub-header">
+                            <label for="rlCodeEditor">Python Kaynak Kodu (Proje Kodu)</label>
+                            <label class="btn btn-sm btn-ghost upload-btn">Dosyadan Yükle (.py)<input type="file" id="rlCodeFile" accept=".py,.txt" hidden /></label>
+                        </div>
                         <textarea id="rlCodeEditor" spellcheck="false" rows="12" placeholder="Test edilecek Python kodunu girin..."></textarea>
                     </div>
 
@@ -245,36 +264,42 @@
                         </div>
                         <div class="control-group">
                             <label for="rlEntryPoint">Entry Point</label>
-                            <input type="text" id="rlEntryPoint" placeholder="Otomatik" />
+                            <input type="text" id="rlEntryPoint" placeholder="Boş: tüm fonksiyon ve metotlar" />
                         </div>
                     </div>
 
                     <div id="manualTestGroup" class="form-row hidden">
-                        <label for="rlTestCodeEditor">Test Kodu (Pytest / Assert)</label>
-                        <textarea id="rlTestCodeEditor" spellcheck="false" rows="7" placeholder="def test_ornek():&#10;    assert ..."></textarea>
+                        <div class="sub-header">
+                            <label for="rlTestCodeEditor">Test Kodu (pytest / unittest / assert)</label>
+                            <label class="btn btn-sm btn-ghost upload-btn">Dosyadan Yükle (.py)<input type="file" id="rlTestFile" accept=".py,.txt" hidden /></label>
+                        </div>
+                        <textarea id="rlTestCodeEditor" spellcheck="false" rows="7" placeholder="from modulum import topla&#10;&#10;def test_ornek():&#10;    assert topla(1, 2) == 3"></textarea>
+                        <span class="muted-text">Kendi modülünüze ait import satırları (ör. <code>from hesap import topla</code>) otomatik olarak yukarıdaki kaynak koda bağlanır.</span>
                     </div>
 
-                    <div class="actions-center gap-sm">
-                        <button id="runRlBtn" class="btn btn-primary">RL ile Test Üret &amp; Cover Rate Hesapla</button>
+                    <div class="actions-row gap-sm">
+                        <button id="runRlBtn" class="btn btn-primary">RL ile Test Üret &amp; Hesapla</button>
                         <button id="exportPytestBtn" class="btn btn-secondary">Pytest (.py) İndir</button>
                     </div>
 
                     <div id="rlErrorBanner" class="error-banner hidden"></div>
                 </div>
 
-                <div class="card rl-results-panel">
-                    <div class="card-header">
-                        <h3>2. Cover Rate, Test Sayısı &amp; RL Analizi</h3>
-                        <span id="rlStatusBadge" class="pill">Hazır</span>
+                <div class="pane pane-output rl-results-panel">
+                    <div class="pane-header">
+                        <h3>Kapsama Raporu &amp; Testler</h3>
+                        <span id="rlStatusBadge" class="meta-text">Hazır</span>
                     </div>
+
+                    <div id="rlNoticeBox" class="notice-box hidden"></div>
 
                     <div class="stats-grid">
                         <div class="stat-box">
-                            <span class="stat-label">Line Cover Rate</span>
+                            <span class="stat-label">Line Coverage</span>
                             <strong id="rlLineCov">-</strong>
                         </div>
                         <div class="stat-box">
-                            <span class="stat-label">Branch Cover Rate</span>
+                            <span class="stat-label">Branch Coverage</span>
                             <strong id="rlBranchCov">-</strong>
                         </div>
                         <div class="stat-box">
@@ -282,7 +307,7 @@
                             <strong id="rlTestCount">-</strong>
                         </div>
                         <div class="stat-box">
-                            <span class="stat-label">RL Lift (vs Random)</span>
+                            <span class="stat-label">RL Lift</span>
                             <strong id="rlLift">-</strong>
                         </div>
                         <div class="stat-box">
@@ -293,7 +318,7 @@
 
                     <div class="sub-block">
                         <div class="sub-header">
-                            <h4>Satır Bazlı Coverage Haritası (Emma / ReSharper Tarzı)</h4>
+                            <h4>Satır Bazlı Kapsama Haritası</h4>
                             <div class="legend-bar">
                                 <span class="legend-item"><i class="dot entry"></i> Kapsandı</span>
                                 <span class="legend-item"><i class="dot branch"></i> Kısmi</span>
@@ -307,15 +332,15 @@
 
                     <div id="rlCurveBlock" class="sub-block">
                         <div class="sub-header">
-                            <h4>RL Öğrenme Eğrisi (Episode Bazlı Cover Rate)</h4>
-                            <span class="muted-text" id="rlCurveLegend">Mavi: Line % • Yeşil: Branch %</span>
+                            <h4>RL Öğrenme Eğrisi</h4>
+                            <span class="muted-text" id="rlCurveLegend">Düz çizgi: Line % · Kesikli çizgi: Branch %</span>
                         </div>
                         <div id="rlCurveContainer" class="curve-box">
                             <div class="muted-cell" style="padding: 16px;">RL çalıştırıldığında öğrenme eğrisi burada çizilir.</div>
                         </div>
                     </div>
 
-                    <div id="rlEstimationBox" class="estimation-card hidden"></div>
+                    <div id="rlEstimationBox" class="estimation-strip hidden"></div>
 
                     <div class="sub-block">
                         <div class="sub-header">
@@ -341,8 +366,8 @@
 
                     <div id="rlPytestBlock" class="sub-block">
                         <div class="sub-header">
-                            <h4>Üretilen Pytest Test Paketi</h4>
-                            <button id="copyPytestBtn" class="btn btn-sm btn-secondary">Kodu Kopyala</button>
+                            <h4>Üretilen Pytest Paketi</h4>
+                            <button id="copyPytestBtn" class="btn btn-sm btn-ghost">Kopyala</button>
                         </div>
                         <pre id="rlPytestCode" class="code-output">Henüz test üretilmedi.</pre>
                     </div>
@@ -351,26 +376,32 @@
 
             <!-- User Story 5: Mutation Score, Execution Time & Compilation Rate -->
             <section id="story5-panel" class="workspace-grid hidden">
-                <div class="card code-panel">
-                    <div class="card-header">
-                        <h3>1. Mutasyon Testi Girdileri</h3>
-                        <span class="pill">AST Mutant Motoru</span>
+                <div class="pane pane-input code-panel">
+                    <div class="pane-header">
+                        <h3>Mutasyon Girdileri</h3>
+                        <span class="meta-text">AST Mutant Motoru</span>
                     </div>
 
                     <div class="form-row">
-                        <label for="mutProblemSelect">HumanEval Veri Setinden Seç</label>
+                        <label for="mutProblemSelect">HumanEval Problemi</label>
                         <select id="mutProblemSelect"></select>
                     </div>
 
                     <div class="form-row">
-                        <label for="mutCodeEditor">Python Kaynak Kodu</label>
+                        <div class="sub-header">
+                            <label for="mutCodeEditor">Python Kaynak Kodu</label>
+                            <label class="btn btn-sm btn-ghost upload-btn">Dosyadan Yükle (.py)<input type="file" id="mutCodeFile" accept=".py,.txt" hidden /></label>
+                        </div>
                         <textarea id="mutCodeEditor" spellcheck="false" rows="11" placeholder="Mutasyona uğratılacak Python kodunu girin..."></textarea>
                     </div>
 
-                    <div class="form-row">
+                    <div class="form-row form-grow">
                         <div class="sub-header">
                             <label for="mutTestCodeEditor">Test Kodu (Boşsa RL otomatik üretir)</label>
-                            <button id="useRlTestsBtn" class="btn btn-sm btn-secondary">US-3 Testlerini Al</button>
+                            <span class="inline-actions">
+                                <label class="btn btn-sm btn-ghost upload-btn">Dosyadan Yükle<input type="file" id="mutTestFile" accept=".py,.txt" hidden /></label>
+                                <button id="useRlTestsBtn" class="btn btn-sm btn-ghost">US-3 Testlerini Aktar</button>
+                            </span>
                         </div>
                         <textarea id="mutTestCodeEditor" spellcheck="false" rows="7" placeholder="Boş bırakırsanız RL ajanı otomatik pytest üretip mutasyon testi yapar..."></textarea>
                     </div>
@@ -380,18 +411,20 @@
                         <input type="number" id="mutMaxMutants" value="30" min="1" max="150" />
                     </div>
 
-                    <div class="actions-center">
+                    <div class="actions-row">
                         <button id="runMutationBtn" class="btn btn-primary">Mutasyon Analizini Başlat</button>
                     </div>
 
                     <div id="mutErrorBanner" class="error-banner hidden"></div>
                 </div>
 
-                <div class="card mut-results-panel">
-                    <div class="card-header">
-                        <h3>2. Mutation Score, Süre &amp; Compilation Rate</h3>
-                        <span id="mutStatusBadge" class="pill">Hazır</span>
+                <div class="pane pane-output mut-results-panel">
+                    <div class="pane-header">
+                        <h3>Mutasyon Sonuçları</h3>
+                        <span id="mutStatusBadge" class="meta-text">Hazır</span>
                     </div>
+
+                    <div id="mutNoticeBox" class="notice-box hidden"></div>
 
                     <div class="stats-grid">
                         <div class="stat-box">
@@ -399,11 +432,11 @@
                             <strong id="mutScore">-</strong>
                         </div>
                         <div class="stat-box">
-                            <span class="stat-label">Compilation Rate</span>
+                            <span class="stat-label" title="Derlenebilen test / toplam test. Assertion'ı başarısız olan test derlenmiş sayılır.">Compilation Rate</span>
                             <strong id="mutCompRate">-</strong>
                         </div>
                         <div class="stat-box">
-                            <span class="stat-label">Test Exec. Time</span>
+                            <span class="stat-label">Çalışma Süresi</span>
                             <strong id="mutExecTime">-</strong>
                         </div>
                         <div class="stat-box">
@@ -418,7 +451,7 @@
 
                     <div class="sub-block">
                         <div class="sub-header">
-                            <h4>AST Mutant Sonuç Tablosu</h4>
+                            <h4>AST Mutant Detay Tablosu</h4>
                         </div>
                         <div class="table-wrap">
                             <table class="data-table">
@@ -443,21 +476,21 @@
 
             <!-- User Story 6: 4 Veri Seti Data-Leakage-Free Toplu Test & Raporlama -->
             <section id="story6-panel" class="workspace-grid hidden">
-                <div class="card code-panel">
-                    <div class="card-header">
-                        <h3>1. Veri Setleri &amp; Data-Leakage Protokolü</h3>
-                        <span class="pill">3 Aşamalı</span>
+                <div class="pane pane-input code-panel">
+                    <div class="pane-header">
+                        <h3>Deney Yapılandırması</h3>
+                        <span class="meta-text">3 Aşamalı Protokol</span>
                     </div>
 
                     <div class="form-row">
-                        <label>Veri Seti Seçimi</label>
+                        <label>Veri Setleri</label>
                         <div id="batchDatasetList" class="dataset-checklist"></div>
                     </div>
 
                     <div class="controls-row-3">
                         <div class="control-group">
-                            <label for="batchLimit">Limit / Veri Seti</label>
-                            <input type="number" id="batchLimit" value="4" min="1" max="100" />
+                            <label for="batchLimit">Limit / Set</label>
+                            <input type="number" id="batchLimit" value="4" min="1" max="200" />
                         </div>
                         <div class="control-group">
                             <label for="batchProfile">Profil</label>
@@ -470,12 +503,12 @@
                             <label for="batchIncludeMut">Mutasyon</label>
                             <select id="batchIncludeMut">
                                 <option value="true" selected>Dahil</option>
-                                <option value="false">Hariç (Hızlı)</option>
+                                <option value="false">Hariç</option>
                             </select>
                         </div>
                     </div>
 
-                    <div class="actions-center">
+                    <div class="actions-row">
                         <button id="runBatchBtn" class="btn btn-primary">Toplu Testi Başlat</button>
                     </div>
 
@@ -487,21 +520,43 @@
                     <div id="batchErrorBanner" class="error-banner hidden"></div>
                 </div>
 
-                <div class="card batch-results-panel">
-                    <div class="card-header">
-                        <h3>2. Veri Seti Bazlı Karşılaştırma &amp; Raporlama</h3>
-                        <div class="gap-sm" style="display:flex;">
-                            <button id="exportCsvBtn" class="btn btn-sm btn-secondary" disabled>CSV İndir</button>
-                            <button id="exportJsonBtn" class="btn btn-sm btn-secondary" disabled>JSON İndir</button>
+                <div class="pane pane-output batch-results-panel">
+                    <div class="pane-header">
+                        <h3>Karşılaştırma &amp; Raporlar</h3>
+                        <div class="export-actions">
+                            <button id="exportCsvBtn" class="btn btn-sm btn-secondary" disabled>CSV</button>
+                            <button id="exportJsonBtn" class="btn btn-sm btn-secondary" disabled>JSON</button>
                             <button id="exportHtmlBtn" class="btn btn-sm btn-secondary" disabled>HTML Rapor</button>
                         </div>
                     </div>
 
-                    <div id="batchProtocolBox" class="estimation-card hidden"></div>
+                    <div id="batchProtocolBox" class="estimation-strip hidden"></div>
+
+                    <div id="batchCalibrationBlock" class="sub-block hidden">
+                        <div class="sub-header">
+                            <h4>Aşama 1 — Ödül Ağırlığı Kalibrasyonu (yalnızca TestGenEvalLite)</h4>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Kapsama Ağırlığı</th>
+                                        <th>Yaklaşma Ağırlığı</th>
+                                        <th>Başlangıç ε</th>
+                                        <th>Ort. Line %</th>
+                                        <th>Ort. Branch %</th>
+                                        <th>Öğrenme Eğrisi AUC</th>
+                                        <th>Karar</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="batchCalibrationBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
 
                     <div class="sub-block">
                         <div class="sub-header">
-                            <h4>Veri Seti Bazlı Özet Karşılaştırma Tablosu</h4>
+                            <h4>Veri Seti Bazlı Özet Tablo</h4>
                         </div>
                         <div class="table-wrap">
                             <table class="data-table">
@@ -509,16 +564,17 @@
                                     <tr>
                                         <th>Veri Seti</th>
                                         <th>Aşama</th>
-                                        <th>Derlenme</th>
+                                        <th>Kaynak Derlenme</th>
                                         <th>Ort. Line %</th>
                                         <th>Ort. Branch %</th>
                                         <th>Ort. Test</th>
+                                        <th>Test Derlenme %</th>
                                         <th>Ort. Mutation %</th>
                                         <th>Süre (ms)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="batchSummaryBody">
-                                    <tr><td colspan="8" class="muted-cell">Henüz toplu test çalıştırılmadı.</td></tr>
+                                    <tr><td colspan="9" class="muted-cell">Henüz toplu test çalıştırılmadı.</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -526,9 +582,9 @@
 
                     <div class="sub-block">
                         <div class="sub-header">
-                            <h4>Problem Bazlı Detay Sonuçları</h4>
+                            <h4>Problem Bazlı Detaylar</h4>
                         </div>
-                        <div class="table-wrap" style="max-height: 280px; overflow-y: auto;">
+                        <div class="table-wrap table-scroll">
                             <table class="data-table">
                                 <thead>
                                     <tr>
@@ -539,12 +595,13 @@
                                         <th>Line %</th>
                                         <th>Branch %</th>
                                         <th>Test</th>
+                                        <th>Test Derlenme %</th>
                                         <th>Mutation %</th>
                                         <th>Süre (ms)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="batchDetailsBody">
-                                    <tr><td colspan="9" class="muted-cell">Detaylar burada listelenecek.</td></tr>
+                                    <tr><td colspan="10" class="muted-cell">Detaylar burada listelenecek.</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -554,6 +611,6 @@
         </main>
     </div>
 
-    <script src="/static/js/app.js?v=6"></script>
+    <script src="/static/js/app.js?v=8"></script>
 </body>
 </html>

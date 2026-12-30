@@ -1,5 +1,7 @@
 """User Story 3, 4 ve Opsiyonel Tahminleme (K1-2 & K1-3) FastAPI Rotaları."""
 
+import re
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse
 
@@ -47,7 +49,8 @@ def export_standalone_pytest_file(payload: RLCoverageRequest) -> PlainTextRespon
     resp = _rl_service.generate_tests_and_coverage(payload)
     if not resp.compilation_ok:
         raise HTTPException(status_code=400, detail=resp.syntax_error or "Kod derlenemedi.")
-    filename = f"test_{resp.entry_point}_rl.py"
+    safe_name = re.sub(r"\W+", "_", (resp.tested_targets or [resp.entry_point])[0])[:60]
+    filename = f"test_{safe_name}_rl.py"
     return PlainTextResponse(
         content=resp.standalone_pytest_file,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},

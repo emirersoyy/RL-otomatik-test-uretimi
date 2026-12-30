@@ -515,3 +515,214 @@ def test_wb20_malformed_and_valid_xlsx_upload_shield() -> None:
 
 
 
+
+
+# ============================================================================
+# WB-21..WB-27: Gerçek test dosyası biçimleri, çok hedefli RL, Compilation Rate
+# tanımı ve TestGenEvalLite kalibrasyonu
+# ============================================================================
+
+_CALC_SRC = "def add(a, b):\n    if a > b:\n        return a - b\n    return a + b\n"
+
+
+def test_wb21_manual_tests_with_user_module_imports() -> None:
+    """WB-21: Test dosyasındaki kullanıcı modülü import'ları kaynak koda bağlanmalıdır."""
+    test_code = (
+        "from hesap import add\n"
+        "import hesap as h\n"
+        "import paket.modul\n\n"
+        "def test_from_import():\n    assert add(3, 2) == 1\n\n"
+        "def test_module_alias():\n    assert h.add(1, 2) == 3\n\n"
+        "def test_dotted_module():\n    assert paket.modul.add(1, 2) == 3\n"
+    )
+    rep = CoverageService().evaluate_code_with_tests(_CALC_SRC, test_code)
+    assert rep.line_cover_rate == 100.0 and rep.branch_cover_rate == 100.0
+    assert (rep.tests_run, rep.tests_passed, rep.tests_compile_errors) == (3, 3, 0)
+    assert any("hesap" in w for w in rep.warnings)
+
+
+def test_wb22_manual_unittest_testcase_setup_skip_and_assert_raises() -> None:
+    """WB-22: unittest.TestCase sınıfları setUp/skip/assertRaises ile çalıştırılmalıdır."""
+    test_code = (
+        "import unittest\nfrom calc import add\n\n"
+        "class AddTests(unittest.TestCase):\n"
+        "    def setUp(self):\n        self.big = 5\n"
+        "    def test_sub(self):\n        self.assertEqual(add(self.big, 2), 3)\n"
+        "    def test_sum(self):\n        self.assertEqual(add(1, 2), 3)\n"
+        "    def test_type_error(self):\n"
+        "        with self.assertRaises(TypeError):\n            add('a', 1)\n"
+        "    def test_wrong(self):\n        self.assertEqual(add(1, 2), 99)\n"
+        "    @unittest.skip('atla')\n    def test_skipped(self):\n        self.fail()\n\n"
+        "if __name__ == '__main__':\n    unittest.main()\n"
+    )
+    rep = CoverageService().evaluate_code_with_tests(_CALC_SRC, test_code)
+    statuses = {t.name: t.status for t in rep.test_results}
+    assert statuses["AddTests::test_sub"] == "passed"
+    assert statuses["AddTests::test_wrong"] == "failed"
+    assert statuses["AddTests::test_skipped"] == "skipped"
+    assert (rep.tests_run, rep.tests_passed, rep.tests_failed, rep.tests_skipped) == (4, 3, 1, 1)
+    assert rep.line_cover_rate == 100.0
+
+
+def test_wb23_manual_pytest_parametrize_fixtures_classes_and_plain_asserts() -> None:
+    """WB-23: parametrize, fixture (yield dahil), Test* sınıfı, pytest.raises ve düz assert betiği."""
+    test_code = (
+        "import pytest\n\n"
+        "@pytest.fixture\ndef base():\n    return 10\n\n"
+        "@pytest.fixture\ndef bigger(base):\n    yield base + 1\n\n"
+        "class TestAdd:\n"
+        "    def test_fixture(self, bigger):\n        assert add(bigger, 2) == 9\n"
+        "    @pytest.mark.parametrize('a,b,exp', [(1, 2, 3), (5, 2, 3), pytest.param(0, 0, 0)])\n"
+        "    def test_table(self, a, b, exp):\n        assert add(a, b) == exp\n\n"
+        "@pytest.mark.parametrize('a', [1, 2])\n@pytest.mark.parametrize('b', [3])\n"
+        "def test_cross(a, b):\n    assert add(a, b) == a + b\n\n"
+        "def test_raises_and_capsys(capsys, tmp_path, monkeypatch):\n"
+        "    with pytest.raises(TypeError):\n        add('a', 1)\n"
+        "    print('ok')\n    assert capsys.readouterr().out == 'ok\\n'\n"
+        "    assert tmp_path.exists()\n\n"
+        "@pytest.mark.xfail\ndef test_expected_failure():\n    assert add(1, 2) == 0\n"
+    )
+    rep = CoverageService().evaluate_code_with_tests(_CALC_SRC, test_code)
+    assert rep.tests_run == 8 and rep.tests_passed == 8, [(t.name, t.status, t.message) for t in rep.test_results]
+    assert "TestAdd::test_table[2]" in {t.name for t in rep.test_results}
+
+    plain = CoverageService().evaluate_code_with_tests(_CALC_SRC, "assert add(1, 2) == 3\nassert add(5, 2) == 3\n")
+    assert plain.tests_run == 1 and plain.tests_passed == 1 and plain.line_cover_rate == 100.0
+
+    no_tests = CoverageService().evaluate_code_with_tests(_CALC_SRC, "x = 1\n")
+    assert no_tests.tests_run == 0
+    assert any("çalıştırılabilir test bulunamadı" in w for w in no_tests.warnings)
+
+
+def test_wb24_compilation_rate_separates_compile_errors_from_failing_tests() -> None:
+    """WB-24: Assertion'ı kalan test derlenmiş sayılır; NameError / sözdizimi hatası derlenmemiş sayılır."""
+    svc = MutationService()
+
+    failing = svc.analyze(MutationRequest(code=_CALC_SRC, test_code="def test_a():\n    assert add(1, 2) == 999\n"))
+    assert failing.compilation_rate == 100.0 and failing.test_pass_rate == 0.0
+    assert failing.total_mutants == 0 and failing.note and "geçmedi" in failing.note
+
+    mixed = svc.analyze(
+        MutationRequest(
+            code=_CALC_SRC,
+            test_code=(
+                "def test_ok():\n    assert add(1, 2) == 3\n\n"
+                "def test_fails():\n    assert add(5, 2) == 999\n\n"
+                "def test_undefined():\n    assert yok_boyle_fonksiyon(1) == 1\n"
+            ),
+        )
+    )
+    assert (mixed.total_tests_count, mixed.compiled_tests_count, mixed.passed_tests_count) == (3, 2, 1)
+    assert mixed.compilation_rate == 66.67 and mixed.test_pass_rate == 33.33
+    assert mixed.total_mutants > 0  # mutasyon yalnızca geçen testle koşar
+
+    broken = svc.analyze(
+        MutationRequest(code=_CALC_SRC, test_code="def test_ok():\n    assert add(1, 2) == 3\n\ndef test_bad(:\n    pass\n")
+    )
+    assert (broken.total_tests_count, broken.compiled_tests_count) == (2, 1)
+    assert broken.compilation_rate == 50.0
+
+    unit = svc.analyze(
+        MutationRequest(
+            code=_CALC_SRC,
+            test_code=(
+                "import unittest\nfrom m import add\n\nclass T(unittest.TestCase):\n"
+                "    def test_a(self):\n        self.assertEqual(add(3, 2), 1)\n"
+                "    def test_b(self):\n        self.assertEqual(add(1, 2), 3)\n"
+            ),
+        )
+    )
+    assert unit.compilation_rate == 100.0 and unit.killed_mutants >= 1
+
+
+def test_wb25_rl_multi_function_and_class_method_targets() -> None:
+    """WB-25: Entry point verilmezse tüm fonksiyonlar ve sınıf metotları (ctor argümanlarıyla) test edilir."""
+    rl = RLAgentService()
+    two = (
+        "def helper(a):\n    if a > 10:\n        return a * 2\n    return a\n\n"
+        "def main_fn(a, b):\n    if helper(a) > b:\n        return 'x'\n    return 'y'\n"
+    )
+    resp = rl.generate_tests_and_coverage(RLCoverageRequest(code=two, episodes=30))
+    assert resp.tested_targets == ["helper", "main_fn"]
+    assert resp.cover_rate == 100.0 and resp.branch_cover_rate == 100.0
+    assert {tc.target for tc in resp.test_cases} == {"helper", "main_fn"}
+
+    single = rl.generate_tests_and_coverage(RLCoverageRequest(code=two, entry_point="helper", episodes=20))
+    assert single.tested_targets == ["helper"] and single.cover_rate < 100.0
+
+    missing = rl.generate_tests_and_coverage(RLCoverageRequest(code=two, entry_point="yok", episodes=20))
+    assert missing.tested_targets == ["helper", "main_fn"] and any("bulunamadı" in w for w in missing.warnings)
+
+    cls_code = (
+        "class Stack:\n"
+        "    def __init__(self, cap):\n        self.items = []\n        self.cap = cap\n"
+        "    def push(self, x):\n"
+        "        if len(self.items) >= self.cap:\n            return -1\n"
+        "        self.items.append(x)\n        return len(self.items)\n"
+        "    def is_empty(self):\n        return len(self.items) == 0\n"
+        "    @staticmethod\n    def twice(n):\n"
+        "        if n < 0:\n            raise ValueError('neg')\n        return n * 2\n"
+    )
+    cls_resp = rl.generate_tests_and_coverage(RLCoverageRequest(code=cls_code, episodes=45))
+    assert cls_resp.tested_targets == ["Stack.push", "Stack.is_empty", "Stack.twice"]
+    assert cls_resp.cover_rate == 100.0 and cls_resp.test_count >= 4
+    assert ").push(" in cls_resp.pytest_suite_code and "Stack.twice(" in cls_resp.pytest_suite_code
+    assert "pytest.raises(ValueError)" in cls_resp.pytest_suite_code
+    # Üretilen paket yeniden koşturulduğunda tüm testler geçmeli
+    assert cls_resp.coverage_report.tests_passed == cls_resp.coverage_report.tests_run == cls_resp.test_count
+
+
+def test_wb26_rl_no_test_warning_and_opaque_return_smoke_oracle() -> None:
+    """WB-26: Test üretilemeyen kodda uyarı verilir; repr'ı kurulamayan dönüşlerde hatalı assert üretilmez."""
+    rl = RLAgentService()
+    rec = rl.generate_tests_and_coverage(RLCoverageRequest(code="def f(n):\n    return f(n + 1)\n", episodes=8))
+    assert rec.test_count == 0 and any("test üretilemedi" in w for w in rec.warnings)
+
+    obj_code = (
+        "class P:\n    def __init__(self, x):\n        self.x = x\n\n"
+        "def make(x):\n    if x > 3:\n        return P(x)\n    return None\n"
+    )
+    obj = rl.generate_tests_and_coverage(RLCoverageRequest(code=obj_code, entry_point="make", episodes=25))
+    assert "assert result is not None" in obj.pytest_suite_code
+    assert obj.coverage_report.tests_failed == 0 and obj.coverage_report.tests_passed == obj.test_count
+
+
+def test_wb27_us6_calibration_on_lite_only_and_real_dataset_provenance() -> None:
+    """WB-27: Ödül ağırlıkları yalnızca TestGenEvalLite üzerinde seçilir ve RL ödülünü gerçekten etkiler."""
+    from app.repositories.dataset_repository import DatasetRepository
+
+    repo = DatasetRepository()
+    lite_ids = {p.task_id for p in repo.list_problems("TestGenEvalLite")}
+    full_ids = {p.task_id for p in repo.list_problems("TestGenEval")}
+    assert len(lite_ids) >= 20 and len(full_ids) >= 50
+    assert all("::" in tid and "__" in tid for tid in lite_ids | full_ids)  # gerçek SWE-bench instance kimlikleri
+    lite_src = {p.full_code for p in repo.list_problems("TestGenEvalLite")}
+    assert not lite_src & {p.full_code for p in repo.list_problems("TestGenEval")}  # veri sızıntısı yok
+
+    res = client.post(
+        "/api/story6/run-batch",
+        json={"datasets": ["TestGenEvalLite", "TestGenEval"], "limit_per_dataset": 2, "include_mutation": False},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    cal = body["calibration_params"]
+    assert cal["calibrated"] is True and cal["calibration_dataset"] == "TestGenEvalLite"
+    trials = body["calibration_trials"]
+    assert len(trials) >= 5 and sum(1 for t in trials if t["selected"]) == 1
+    chosen = next(t for t in trials if t["selected"])
+    assert cal["reward_coverage_weight"] == chosen["reward_coverage_weight"]
+    assert [s["dataset"] for s in body["summaries"]] == ["TestGenEvalLite", "TestGenEval"]
+    assert "test_compilation_rate" in body["results"][0]
+
+    skipped = client.post(
+        "/api/story6/run-batch",
+        json={"datasets": ["HumanEval"], "limit_per_dataset": 1, "include_mutation": False},
+    ).json()
+    assert skipped["calibration_params"]["calibrated"] is False and skipped["calibration_trials"] == []
+
+    # Ağırlıklar ödül fonksiyonuna gerçekten giriyor: aynı tohumla farklı ağırlık -> farklı bölüm ödülü
+    code = "def grade(s):\n    if s > 90:\n        return 'A'\n    if s > 50:\n        return 'B'\n    return 'C'\n"
+    rl = RLAgentService()
+    base = rl.generate_tests_and_coverage(RLCoverageRequest(code=code, episodes=10))
+    heavy = rl.generate_tests_and_coverage(RLCoverageRequest(code=code, episodes=10, reward_coverage_weight=3.0))
+    assert base.episode_history[0].total_reward != heavy.episode_history[0].total_reward
