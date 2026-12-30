@@ -101,6 +101,49 @@ const statDepth = document.getElementById("statDepth");
 let problems = [];
 let cy = null;
 
+/** FastAPI hata gövdesini (metin ya da 422 doğrulama listesi) okunur Türkçe iletiye çevirir. */
+const FIELD_LABELS = {
+    code: "Kaynak kod",
+    test_code: "Test kodu",
+    entry_point: "Entry Point",
+    episodes: "Episode",
+    steps_per_episode: "Adım / Ep.",
+    max_mutants: "Maksimum mutant sayısı",
+    limit_per_dataset: "Veri seti başına problem sayısı",
+    datasets: "Veri seti listesi",
+};
+
+function apiErrorText(detail, fallback) {
+    if (!detail) return fallback;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+        const parts = detail.map((item) => {
+            const field = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+            const label = FIELD_LABELS[field] || field || "Girdi";
+            const ctx = item.ctx || {};
+            switch (item.type) {
+                case "string_too_short":
+                case "missing":
+                    return `${label} boş olamaz.`;
+                case "string_too_long":
+                    return `${label} çok uzun (en fazla ${ctx.max_length} karakter).`;
+                case "greater_than_equal":
+                    return `${label} en az ${ctx.ge} olmalı.`;
+                case "less_than_equal":
+                    return `${label} en fazla ${ctx.le} olabilir.`;
+                case "int_parsing":
+                case "int_type":
+                case "float_parsing":
+                    return `${label} sayı olmalı.`;
+                default:
+                    return `${label}: ${item.msg || "geçersiz değer"}`;
+            }
+        });
+        return [...new Set(parts)].join(" ") || fallback;
+    }
+    return detail.msg || detail.message || fallback;
+}
+
 function showError(msg) {
     errorBanner.textContent = msg;
     errorBanner.classList.remove("hidden");
@@ -202,7 +245,7 @@ jsonlUpload.addEventListener("change", async (e) => {
     });
     const data = await res.json();
     if (!res.ok) {
-        showError(data.detail || "Dosya yüklenemedi.");
+        showError(apiErrorText(data.detail, "Dosya yüklenemedi."));
         return;
     }
     await loadHumanEvalProblems();
@@ -352,7 +395,7 @@ async function buildGraph() {
     });
     const data = await res.json();
     if (!res.ok) {
-        showError(data.detail || "Graph oluşturulurken hata oluştu.");
+        showError(apiErrorText(data.detail, "Graph oluşturulurken hata oluştu."));
         return;
     }
 
@@ -376,9 +419,9 @@ fitGraphBtn.addEventListener("click", () => {
     if (cy) cy.fit(undefined, 28);
 });
 centerGraphBtn.addEventListener("click", () => {
+    // Gerçek boyut: yakınlaştırma %100 + ortala (Ekrana Sığdır'dan farklı olarak ölçeği sabitler)
     if (cy) {
-        cy.reset();
-        cy.fit(undefined, 24);
+        cy.zoom(1);
         cy.center();
     }
 });
@@ -450,7 +493,7 @@ async function analyzeMetrics() {
     });
     const data = await res.json();
     if (!res.ok) {
-        metricsErrorBanner.textContent = data.detail || "Metrik hesaplanamadı.";
+        metricsErrorBanner.textContent = apiErrorText(data.detail, "Metrik hesaplanamadı.");
         metricsErrorBanner.classList.remove("hidden");
         return;
     }
@@ -507,6 +550,9 @@ rlModeSelect.addEventListener("change", () => {
     rlParamsGroup.classList.toggle("hidden", isManual);
     manualTestGroup.classList.toggle("hidden", !isManual);
     exportPytestBtn.classList.toggle("hidden", isManual);
+    loadManualSampleBtn.classList.toggle("hidden", !isManual);
+    rlProblemSelect.closest(".form-row").classList.toggle("hidden", isManual);
+    renderRlGuide(isManual);
     if (isManual) {
         rlCodeEditor.value = "";
         rlTestCodeEditor.value = "";
@@ -662,7 +708,26 @@ function renderNotices(box, warnings, testResults) {
               )
               .join("")}</div>`
         : "";
-    box.innerHTML = noteHtml + testHtml;
+    // Geçmeyen testlerin hata iletileri (fareyle üzerine gelmeye gerek kalmadan)
+    const failing = tests.filter((t) => t.message && t.status !== "passed" && t.status !== "skipped");
+    const detailHtml = failing
+        .slice(0, 5)
+        .map((t) => `<div class="notice-detail"><code>${escapeHtml(t.name)}</code> → ${escapeHtml(t.message)}</div>`)
+        .join("");
+    const undefinedNames = [
+        ...new Set(
+            failing
+                .map((t) => /name '([^']+)' is not defined/.exec(t.message))
+                .filter(Boolean)
+                .map((m) => m[1])
+        ),
+    ];
+    const hintHtml = undefinedNames.length
+        ? `<div class="notice-hint">Testler kaynak kodda bulunmayan <code>${escapeHtml(
+              undefinedNames.join(", ")
+          )}</code> adını kullanıyor. Kaynak kod ile test kodunun aynı programa ait olduğundan emin olun.</div>`
+        : "";
+    box.innerHTML = noteHtml + hintHtml + testHtml + detailHtml;
     box.classList.remove("hidden");
 }
 
@@ -687,6 +752,76 @@ bindFileLoader("rlTestFile", rlTestCodeEditor);
 bindFileLoader("mutCodeFile", mutCodeEditor);
 bindFileLoader("mutTestFile", mutTestCodeEditor);
 
+const loadManualSampleBtn = document.getElementById("loadManualSampleBtn");
+const rlGuideBox = document.getElementById("rlGuideBox");
+
+const RL_GUIDE = {
+    rl: [
+        "Aşağıya test edilecek Python kodunu girin: hazır problem seçin, yapıştırın veya .py dosyası yükleyin.",
+        "Entry Point'i boş bırakırsanız koddaki tüm fonksiyonlar ve sınıf metotları test edilir.",
+        "<em>RL ile Test Üret &amp; Cover Rate Hesapla</em>'ya basın. Sağda Cover Rate, test sayısı, kapsama haritası ve üretilen pytest dosyası görünür.",
+    ],
+    manual: [
+        "<strong>Kaynak Kodu</strong> kutusuna projenizin kodunu yapıştırın veya .py dosyasını yükleyin.",
+        "<strong>Test Kodu</strong> kutusuna o kodun testlerini yapıştırın veya test dosyasını yükleyin (pytest, unittest veya düz assert).",
+        "<em>Manuel Testi Çalıştır</em>'a basın. Sağda testlerinizin Cover Rate'i ve hangi testin geçip kaldığı görünür.",
+    ],
+};
+
+function renderRlGuide(isManual) {
+    const steps = RL_GUIDE[isManual ? "manual" : "rl"];
+    const tail = isManual ? "<span>Nasıl göründüğünü denemek için <em>Örnek Kod + Test Doldur</em> düğmesini kullanabilirsiniz.</span>" : "";
+    rlGuideBox.innerHTML = `<ol>${steps.map((s) => `<li>${s}</li>`).join("")}</ol>${tail}`;
+}
+renderRlGuide(false);
+
+const MANUAL_SAMPLE_CODE = `class Hesap:
+    def __init__(self, bakiye):
+        self.bakiye = bakiye
+
+    def cek(self, tutar):
+        if tutar <= 0:
+            raise ValueError("tutar pozitif olmali")
+        if tutar > self.bakiye:
+            return False
+        self.bakiye -= tutar
+        return True
+
+
+def indirim(fiyat, uye):
+    if uye:
+        return fiyat * 0.9
+    return fiyat
+`;
+
+const MANUAL_SAMPLE_TESTS = `import pytest
+from banka import Hesap, indirim
+
+
+def test_para_cekme():
+    hesap = Hesap(100)
+    assert hesap.cek(30) is True
+    assert hesap.bakiye == 70
+
+
+def test_yetersiz_bakiye():
+    assert Hesap(10).cek(50) is False
+
+
+def test_gecersiz_tutar():
+    with pytest.raises(ValueError):
+        Hesap(10).cek(0)
+
+
+def test_uye_indirimi():
+    assert indirim(200, True) == 180
+`;
+
+loadManualSampleBtn.addEventListener("click", () => {
+    rlCodeEditor.value = MANUAL_SAMPLE_CODE;
+    rlTestCodeEditor.value = MANUAL_SAMPLE_TESTS;
+});
+
 const rlNoticeBox = document.getElementById("rlNoticeBox");
 const mutNoticeBox = document.getElementById("mutNoticeBox");
 
@@ -709,7 +844,7 @@ async function runStory3() {
             });
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.detail || "Manuel değerlendirme başarısız.");
+                throw new Error(apiErrorText(data.detail, "Manuel değerlendirme başarısız."));
             }
             if (!data.compilation_ok) {
                 throw new Error(data.syntax_error || "Kod derlenemedi.");
@@ -745,7 +880,7 @@ async function runStory3() {
             });
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.detail || "RL test üretimi başarısız.");
+                throw new Error(apiErrorText(data.detail, "RL test üretimi başarısız."));
             }
             if (!data.compilation_ok) {
                 throw new Error(data.syntax_error || "Kaynak kod derlenemedi.");
@@ -807,7 +942,7 @@ exportPytestBtn.addEventListener("click", async () => {
         });
         if (!res.ok) {
             const err = await res.json();
-            throw new Error(err.detail || "Dışa aktarma başarısız.");
+            throw new Error(apiErrorText(err.detail, "Dışa aktarma başarısız."));
         }
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
@@ -836,11 +971,16 @@ copyPytestBtn.addEventListener("click", async () => {
 // ============================================================================
 
 useRlTestsBtn.addEventListener("click", () => {
-    if (lastGeneratedPytestSuite) {
-        mutTestCodeEditor.value = lastGeneratedPytestSuite;
-    } else if (rlTestCodeEditor.value.trim()) {
-        mutTestCodeEditor.value = rlTestCodeEditor.value;
+    // Testler ait oldukları kaynak kodla birlikte aktarılır; aksi halde tanımsız isim hatası oluşur.
+    const tests = rlModeSelect.value === "manual" ? rlTestCodeEditor.value : lastGeneratedPytestSuite || rlTestCodeEditor.value;
+    if (!tests.trim() || !rlCodeEditor.value.trim()) {
+        mutErrorBanner.textContent = "Aktarılacak test yok: önce 03 (RL Test & Kapsama) sekmesinde test üretin veya test kodu girin.";
+        mutErrorBanner.classList.remove("hidden");
+        return;
     }
+    mutErrorBanner.classList.add("hidden");
+    mutCodeEditor.value = rlCodeEditor.value;
+    mutTestCodeEditor.value = tests;
 });
 
 async function runStory5() {
@@ -861,7 +1001,7 @@ async function runStory5() {
         });
         const data = await res.json();
         if (!res.ok) {
-            throw new Error(data.detail || "Mutasyon analizi başarısız.");
+            throw new Error(apiErrorText(data.detail, "Mutasyon analizi başarısız."));
         }
         if (!data.compilation_ok) {
             throw new Error(data.syntax_error || "Kod derlenemedi.");
@@ -1043,7 +1183,7 @@ async function runStory6Batch() {
         });
         const job = await res.json();
         if (!res.ok) {
-            throw new Error(job.detail || "Toplu test başlatılamadı.");
+            throw new Error(apiErrorText(job.detail, "Toplu test başlatılamadı."));
         }
 
         const poll = async () => {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RL TestCase Studio | Otomatik Test ve Kapsama Aracı</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=10" />
+    <link rel="stylesheet" href="/static/css/style.css?v=11" />
     <script src="/static/vendor/cytoscape.min.js"></script>
 </head>
 <body>
@@ -125,8 +125,8 @@
                     <div class="pane-header">
                         <h3>Etkileşimli Kod Grafiği</h3>
                         <div class="graph-toolbar">
-                            <button id="centerGraphBtn" class="btn btn-sm btn-ghost">Ortala</button>
-                            <button id="fitGraphBtn" class="btn btn-sm btn-ghost">Ekrana Sığdır</button>
+                            <button id="centerGraphBtn" class="btn btn-sm btn-secondary" title="Yakınlaştırmayı %100 yapar ve grafiği ortalar (düğüm yazıları okunur boyutta)">Gerçek Boyut (%100)</button>
+                            <button id="fitGraphBtn" class="btn btn-sm btn-secondary" title="Grafiğin tamamı görünecek şekilde yakınlaştırmayı ayarlar">Ekrana Sığdır</button>
                         </div>
                     </div>
 
@@ -234,21 +234,23 @@
                     </div>
 
                     <div class="form-row">
-                        <label for="rlProblemSelect">HumanEval Problemi</label>
-                        <select id="rlProblemSelect"></select>
+                        <label for="rlModeSelect">1. Ne yapmak istiyorsunuz?</label>
+                        <select id="rlModeSelect">
+                            <option value="rl" selected>Testleri RL ajanı üretsin (yalnızca kod veririm)</option>
+                            <option value="manual">Kendi testlerimi değerlendir (kod + test veririm)</option>
+                        </select>
                     </div>
 
+                    <div id="rlGuideBox" class="guide-box"></div>
+
                     <div class="form-row">
-                        <label for="rlModeSelect">Çalışma Modu</label>
-                        <select id="rlModeSelect">
-                            <option value="rl" selected>RL Otomatik Test Üretimi (Q-Learning)</option>
-                            <option value="manual">Manuel Test Kodu ile Cover Rate Hesabı</option>
-                        </select>
+                        <label for="rlProblemSelect">Hazır örnek: HumanEval problemi (isteğe bağlı)</label>
+                        <select id="rlProblemSelect"></select>
                     </div>
 
                     <div class="form-row form-grow">
                         <div class="sub-header">
-                            <label for="rlCodeEditor">Python Kaynak Kodu (Proje Kodu)</label>
+                            <label for="rlCodeEditor">2. Python Kaynak Kodu (Proje Kodu)</label>
                             <label class="btn btn-sm btn-ghost upload-btn">Dosyadan Yükle (.py)<input type="file" id="rlCodeFile" accept=".py,.txt" hidden /></label>
                         </div>
                         <textarea id="rlCodeEditor" spellcheck="false" rows="12" placeholder="Test edilecek Python kodunu girin..."></textarea>
@@ -271,7 +273,7 @@
 
                     <div id="manualTestGroup" class="form-row hidden">
                         <div class="sub-header">
-                            <label for="rlTestCodeEditor">Test Kodu (pytest / unittest / assert)</label>
+                            <label for="rlTestCodeEditor">3. Test Kodu (pytest / unittest / assert)</label>
                             <label class="btn btn-sm btn-ghost upload-btn">Dosyadan Yükle (.py)<input type="file" id="rlTestFile" accept=".py,.txt" hidden /></label>
                         </div>
                         <textarea id="rlTestCodeEditor" spellcheck="false" rows="7" placeholder="from modulum import topla&#10;&#10;def test_ornek():&#10;    assert topla(1, 2) == 3"></textarea>
@@ -279,7 +281,8 @@
                     </div>
 
                     <div class="actions-row gap-sm">
-                        <button id="runRlBtn" class="btn btn-primary">RL ile Test Üret &amp; Hesapla</button>
+                        <button id="runRlBtn" class="btn btn-primary">RL ile Test Üret &amp; Cover Rate Hesapla</button>
+                        <button id="loadManualSampleBtn" class="btn btn-secondary hidden">Örnek Kod + Test Doldur</button>
                         <button id="exportPytestBtn" class="btn btn-secondary">Pytest (.py) İndir</button>
                     </div>
 
@@ -383,14 +386,23 @@
                         <span class="meta-text">AST Mutant Motoru</span>
                     </div>
 
+                    <div class="guide-box">
+                        <ol>
+                            <li>Kaynak kodu girin (hazır problem seçin, yapıştırın veya dosyadan yükleyin).</li>
+                            <li>Test kutusunu <strong>boş bırakın</strong> (testleri RL üretir) ya da <strong>aynı koda ait</strong> testleri girin.</li>
+                            <li><em>Mutasyon Analizini Başlat</em>'a basın.</li>
+                        </ol>
+                        <span>Testler, kaynak kodda bulunmayan bir fonksiyonu çağırırsa "derlenemedi" sayılır.</span>
+                    </div>
+
                     <div class="form-row">
-                        <label for="mutProblemSelect">HumanEval Problemi</label>
+                        <label for="mutProblemSelect">Hazır örnek: HumanEval problemi (isteğe bağlı)</label>
                         <select id="mutProblemSelect"></select>
                     </div>
 
                     <div class="form-row">
                         <div class="sub-header">
-                            <label for="mutCodeEditor">Python Kaynak Kodu</label>
+                            <label for="mutCodeEditor">1. Python Kaynak Kodu</label>
                             <label class="btn btn-sm btn-ghost upload-btn">Dosyadan Yükle (.py)<input type="file" id="mutCodeFile" accept=".py,.txt" hidden /></label>
                         </div>
                         <textarea id="mutCodeEditor" spellcheck="false" rows="11" placeholder="Mutasyona uğratılacak Python kodunu girin..."></textarea>
@@ -398,10 +410,10 @@
 
                     <div class="form-row form-grow">
                         <div class="sub-header">
-                            <label for="mutTestCodeEditor">Test Kodu (Boşsa RL otomatik üretir)</label>
+                            <label for="mutTestCodeEditor">2. Bu koda ait Test Kodu (boşsa RL üretir)</label>
                             <span class="inline-actions">
                                 <label class="btn btn-sm btn-ghost upload-btn">Dosyadan Yükle<input type="file" id="mutTestFile" accept=".py,.txt" hidden /></label>
-                                <button id="useRlTestsBtn" class="btn btn-sm btn-ghost">US-3 Testlerini Aktar</button>
+                                <button id="useRlTestsBtn" class="btn btn-sm btn-secondary" title="RL Test &amp; Kapsama sekmesindeki kaynak kodu ve testleri birlikte buraya kopyalar">03'ten Kod + Test Aktar</button>
                             </span>
                         </div>
                         <textarea id="mutTestCodeEditor" spellcheck="false" rows="7" placeholder="Boş bırakırsanız RL ajanı otomatik pytest üretip mutasyon testi yapar..."></textarea>
@@ -612,6 +624,6 @@
         </main>
     </div>
 
-    <script src="/static/js/app.js?v=10"></script>
+    <script src="/static/js/app.js?v=12"></script>
 </body>
 </html>
